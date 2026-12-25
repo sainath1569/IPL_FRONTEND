@@ -28,7 +28,7 @@ export default function LotSheetImport({ open, onClose, auctionId, onSaved }) {
         if (!res.entries.length) throw new Error('None of the rows could be matched or created, so the list was not changed.');
         await saveLots(auctionId, res.entries);
         onSaved?.(res.entries);
-        return { created: res.created, matched: res.matched, skipped: res.skipped, photoFailed: res.photoFailed };
+        return { created: res.created, matched: res.matched, updated: res.updated, skipped: res.skipped, photoFailed: res.photoFailed };
       }} />
   );
 }

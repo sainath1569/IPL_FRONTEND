@@ -28,7 +28,7 @@ export const PLAYER_GUIDE = [
 ];
 
 export const LOT_GUIDE = [
-  ['Name', 'Required', 'Player\'s full name. Players already in the app are matched by name + country', 'Virat Kohli'],
+  ['Name', 'Required', 'Player\'s full name. Players already in the app are matched by name + country, and the other columns you fill in update their details', 'Virat Kohli'],
   ['Role', 'Required for new players', ROLE_HELP, 'Batter'],
   ['Base price (L)', 'Optional', `${MONEY_HELP}. Blank uses the player's own base price`, '200'],
   ['Set', 'Optional', 'Players come up set by set, in the order sets first appear in the sheet. Blank means Main', 'Marquee'],
@@ -37,7 +37,7 @@ export const LOT_GUIDE = [
   ['Overseas', 'Optional', `${YES_NO}. Blank: Yes for any country other than India`, 'No'],
   ['Capped', 'Optional', `${YES_NO}. Shown on the projector as Capped / Uncapped`, 'Yes'],
   ['Age', 'Optional', 'A number', '36'],
-  ['Image URL', 'Optional', 'A direct link to the photo, for players new to the app. It is saved into the app. To change a photo later, edit the player in Players', 'https://…/kohli.png'],
+  ['Image URL', 'Optional', 'A direct link to the photo. It is saved into the app. A new link replaces the player\'s current photo; blank keeps it', 'https://…/kohli.png'],
   ['Player ID', 'Leave as is', 'Filled in when you download the auction\'s players. Keep it to match the player exactly', ''],
 ];
 
@@ -183,7 +183,7 @@ export function parseLotRow(row) {
   return {
     errors,
     value: {
-      playerId: playerId || null, name, role, country,
+      playerId: playerId || null, name, role, country, countryGiven: pick(row, 'country') != null && String(pick(row, 'country')).trim() !== '',
       overseas: parseBool(pick(row, 'overseas')),
       capped: parseBool(pick(row, 'capped', 'category')),
       imageUrl: (() => { const u = String(pick(row, 'imageurl', 'image', 'photo') ?? '').trim(); return /^https?:\/\//i.test(u) ? u : undefined; })(),
@@ -224,6 +224,36 @@ export async function resolveLotRows(rows) {
   });
   let created = 0;
   const photoFailed = [];
+  // A known player whose details differ in the sheet (role, country, overseas, capped, age, photo, or the name
+  // when matched by Player ID): save them on my copy, made from the library one if needed. Blank cells change nothing.
+  const changesOf = (r, p) => {
+    const c = {};
+    if (r.playerId && r.name && r.name !== p.name) c.name = r.name;
+    if (r.role && r.role !== p.role) c.role = r.role;
+    if (r.countryGiven && r.country.toLowerCase() !== String(p.country || 'India').toLowerCase()) c.country = r.country;
+    if (r.overseas !== undefined && r.overseas !== !!p.overseas) c.overseas = r.overseas;
+    if (r.capped !== undefined && r.capped !== !!p.capped) c.capped = r.capped;
+    if (r.age !== undefined && r.age !== (p.age ?? null)) c.age = r.age;
+    if (r.imageUrl && r.imageUrl !== p.imageUrl) c.imageUrl = r.imageUrl;
+    return c;
+  };
+  const edits = rows.map((r, i) => (resolved[i] ? { i, c: changesOf(r, resolved[i]) } : null)).filter((x) => x && Object.keys(x.c).length);
+  let updatedPlayers = 0;
+  if (edits.length) {
+    const res = await api.post('/players/bulk', {
+      copyLibrary: true,
+      players: edits.map(({ i, c }) => {
+        const p = resolved[i];
+        return { id: p.id, name: p.name, role: p.role, country: p.country || 'India', overseas: !!p.overseas, capped: !!p.capped, age: p.age ?? null, imageUrl: p.imageUrl ?? null, basePrice: p.basePrice || 20, previousTeams: p.previousTeams || [], ...c };
+      }),
+    });
+    for (const f of res.photoFailed || []) photoFailed.push({ index: edits[f.index].i, reason: `photo not saved: ${f.reason}` });
+    for (const s of res.skipped || []) skipped.push({ index: edits[s.index].i, reason: `details not updated: ${s.reason}` });
+    edits.forEach(({ i, c }, j) => {
+      const id = res.ids?.[j];
+      if (id) { resolved[i] = { ...resolved[i], ...c, id, owner: true }; updatedPlayers++; }
+    });
+  }
   if (toCreate.length) {
     const res = await api.post('/players/bulk', {
       players: toCreate.map((i) => {
@@ -236,7 +266,7 @@ export async function resolveLotRows(rows) {
       const id = res.ids?.[j];
       if (!id) { skipped.push({ index: rowIdx, reason: res.skipped?.find((s) => s.index === j)?.reason || 'Could not create player' }); return; }
       const r = rows[rowIdx];
-      resolved[rowIdx] = { id, name: r.name, role: r.role, country: r.country || 'India', overseas: r.overseas ?? (r.country || 'India').toLowerCase() !== 'india', capped: r.capped ?? false, age: r.age ?? null, imageUrl: null, basePrice: r.basePrice || 20 };
+      resolved[rowIdx] = { id, name: r.name, role: r.role, country: r.country || 'India', overseas: r.overseas ?? (r.country || 'India').toLowerCase() !== 'india', capped: r.capped ?? false, age: r.age ?? null, imageUrl: r.imageUrl ?? null, basePrice: r.basePrice || 20 };
       created++;
     });
   }
@@ -258,12 +288,12 @@ export async function resolveLotRows(rows) {
     const sorted = g.map((x, pos) => ({ ...x, pos })).sort((a, b) => (a.r.order ?? Infinity) - (b.r.order ?? Infinity) || a.pos - b.pos);
     for (const { r, p } of sorted) {
       entries.push({
-        playerId: p.id, name: p.name, role: p.role, country: p.country, overseas: p.overseas, capped: p.capped,
+        playerId: p.id, name: p.name, role: p.role, country: p.country, overseas: p.overseas, capped: p.capped, age: p.age ?? null,
         imageUrl: p.imageUrl, basePrice: r.basePrice || p.basePrice || 20, set: s,
       });
     }
   }
-  return { entries, created, matched, skipped, photoFailed };
+  return { entries, created, matched, updated: updatedPlayers, skipped, photoFailed };
 }
 
 /** Saves entries as the auction's lots (PUT replaces the list). */
