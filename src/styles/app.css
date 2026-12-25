@@ -308,3 +308,17 @@
 .mode-card strong { display: block; font-size: 16px; margin-bottom: 4px; }
 .mode-card small { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
 .mode-check { position: absolute; top: 12px; right: 12px; width: 18px; height: 18px; color: var(--accent, #c8102e); }
+
+/* Teams step: IPL picker + own teams */
+.ipl-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.ipl-team { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; border: 1.5px solid rgba(255, 236, 220, .12); background: rgba(243, 236, 226, .03); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: border-color .15s, background .15s, opacity .15s; opacity: .55; }
+.ipl-team:hover:not(:disabled) { border-color: rgba(255, 236, 220, .25); opacity: .8; }
+.ipl-team.is-on { opacity: 1; border-color: var(--accent, #c8102e); background: rgba(200, 16, 46, .08); }
+.ipl-team:disabled { cursor: default; }
+.ipl-team-name { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.ipl-team-name strong { font-size: 15px; }
+.ipl-team-name small { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ipl-team-tick { width: 22px; height: 22px; flex: none; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid rgba(255, 236, 220, .2); }
+.ipl-team.is-on .ipl-team-tick { background: var(--accent, #c8102e); border-color: var(--accent, #c8102e); color: #fff; }
+.own-teams { display: flex; flex-direction: column; gap: 8px; }
+.own-team { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(255, 236, 220, .08); }

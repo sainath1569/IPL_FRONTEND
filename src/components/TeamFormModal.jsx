@@ -15,6 +15,8 @@ export default function TeamFormModal({ open, onClose, mode = 'join', auction, t
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const fee = Number(auction?.entryFee || 0);
+  const roomMode = auction?.mode === 'room';
+  const askOwner = mode === 'direct' && !roomMode;
 
   useEffect(() => {
     if (!open) return;
@@ -40,7 +42,7 @@ export default function TeamFormModal({ open, onClose, mode = 'join', auction, t
     if (form.name.trim().length < 2) e.name = 'Enter a team name.';
     if (!form.shortName.trim() || form.shortName.trim().length > 4) e.shortName = 'Use 1 to 4 letters, e.g. CSK.';
     if (mode === 'join' && form.phone.trim().length < 6) e.phone = 'Enter a phone number the organiser can call.';
-    if (mode === 'direct' && form.ownerEmail && !/^\S+@\S+\.\S+$/.test(form.ownerEmail)) e.ownerEmail = 'Enter a valid email, or leave it empty.';
+    if (askOwner && form.ownerEmail && !/^\S+@\S+\.\S+$/.test(form.ownerEmail)) e.ownerEmail = 'Enter a valid email, or leave it empty.';
     if (mode === 'join' && fee > 0 && !form.paymentProofFileId) e.paymentProof = 'Upload a screenshot of your payment.';
     setErrors(e);
     if (Object.keys(e).length) return;
@@ -50,10 +52,11 @@ export default function TeamFormModal({ open, onClose, mode = 'join', auction, t
       const body = { name: form.name.trim(), shortName: form.shortName.trim().toUpperCase(), color: form.color, phone: form.phone.trim(), logoFileId: form.logoFileId || undefined };
       const res = mode === 'join'
         ? await api.post(`/auctions/${auction.id}/teams`, { ...body, paymentProofFileId: form.paymentProofFileId || undefined })
-        : await api.post(`/auctions/${auction.id}/teams/direct`, { ...body, ownerEmail: form.ownerEmail.trim() || undefined });
+        : await api.post(`/auctions/${auction.id}/teams/direct`, { ...body, ownerEmail: (askOwner && form.ownerEmail.trim()) || undefined });
       onSaved(res.team);
     } catch (err) {
-      setError(err.message);
+      if (err.code === 'ORGANISER_CANNOT_JOIN') setErrors({ ownerEmail: 'This is your own email. Leave it empty: you can already run every team as the organiser.' });
+      else setError(err.message);
     } finally {
       setBusy(false);
     }
@@ -87,7 +90,7 @@ export default function TeamFormModal({ open, onClose, mode = 'join', auction, t
         <Field label="Logo" hint="Optional. Square images look best.">
           <ImageUpload value={form.logoFileId} onChange={(v) => set('logoFileId', v)} maxSide={512} label="Upload logo" />
         </Field>
-        {mode === 'direct' && (
+        {askOwner && (
           <Field label="Owner email (optional)" hint="If this person has or creates an account with this email, they can bid for the team from their phone. Leave empty to bid for them yourself." error={errors.ownerEmail}>
             {(id) => <input id={id} type="email" className="input" value={form.ownerEmail} onChange={(e) => set('ownerEmail', e.target.value)} />}
           </Field>

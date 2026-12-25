@@ -8,14 +8,17 @@ import { downloadLots } from '../lib/sheets.js';
 import PlayerFilters, { Pager, useCountries, usePlayerQuery } from '../components/PlayerFilters.jsx';
 import ImageUpload from '../components/ImageUpload.jsx';
 import LotSheetImport from '../components/LotSheetImport.jsx';
+import TeamsStep, { initialPick, saveTeamPick } from '../components/TeamsStep.jsx';
 import { Alert, Button, EmptyState, Field, PlayerPhoto, Spinner, StatusBadge, Switch, notify } from '../components/ui.jsx';
 
 const STEPS = [
   { label: 'Details', sub: 'Name, date and place' },
   { label: 'Rules', sub: 'Purse, squads and bids' },
   { label: 'Players', sub: 'Who goes under the hammer' },
+  { label: 'Teams', sub: 'Who is bidding' },
   { label: 'Payment & publish', sub: 'Entry fee and go live' },
 ];
+export const LAST = STEPS.length - 1;
 export const SET_PRESETS = ['Marquee', 'Batters', 'Bowlers', 'All-rounders', 'Wicketkeepers', 'Uncapped'];
 const DEFAULT_RULES = {
   mode: 'online', purse: 1000, squadMin: 11, squadMax: 18, overseasMax: 4, bidTimerSec: 20, autoSell: true, autoRequeue: false, enforceReserve: true,
@@ -398,7 +401,7 @@ function PlayersStep({ auction, selected, setSelected, readOnly }) {
 }
 
 /* ------------------------------------------------------------------ */
-function PaymentStep({ value, onChange, auction, details, rules, selected }) {
+function PaymentStep({ value, onChange, auction, details, rules, selected, teamCount }) {
   const set = (k, v) => onChange({ ...value, [k]: v });
   const payments = usePaymentsEnabled();
   return (
@@ -423,7 +426,7 @@ function PaymentStep({ value, onChange, auction, details, rules, selected }) {
         <div className="card-pad stack">
           <dl className="kv" style={{ margin: 0 }}>
             <div><dt>Auction</dt><dd style={{ fontSize: 20 }}>{details.name || '—'}</dd></div>
-            <div><dt>Teams</dt><dd>{details.maxTeams} <small>max</small></dd></div>
+            <div><dt>Teams</dt><dd>{teamCount} <small>of {details.maxTeams} max</small></dd></div>
             <div><dt>Purse per team</dt><dd>{money(crToLakhs(rules.purseCr))}</dd></div>
             <div><dt>Squad size</dt><dd>{rules.squadMin}–{rules.squadMax}</dd></div>
             <div><dt>Players</dt><dd>{selected.length}</dd></div>
@@ -442,13 +445,15 @@ export default function AuctionEditor() {
   const { id } = useParams();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
-  const [step, setStep] = useState(Math.min(3, Math.max(0, Number(params.get('step') || 1) - 1)));
+  const [step, setStep] = useState(Math.min(LAST, Math.max(0, Number(params.get('step') || 1) - 1)));
   const [auction, setAuction] = useState(null);
   const [loading, setLoading] = useState(!!id);
   const [loadError, setLoadError] = useState(null);
-  const [details, setDetails] = useState({ name: '', description: '', scheduledAt: '', venue: '', contactPhone: '', maxTeams: 8 });
+  const [details, setDetails] = useState({ name: '', description: '', scheduledAt: '', venue: '', contactPhone: '', maxTeams: 10 });
   const [rules, setRules] = useState({ ...DEFAULT_RULES, purseCr: lakhsToCr(DEFAULT_RULES.purse) });
   const [selected, setSelected] = useState([]);
+  const [teams, setTeams] = useState([]);
+  const [pick, setPick] = useState(() => initialPick([]));
   const [payment, setPayment] = useState({ entryFee: 0, prize: 0, paymentQrFileId: null, bannerFileId: null });
   const paymentsOn = usePaymentsEnabled();
   const [errors, setErrors] = useState({});
@@ -459,8 +464,8 @@ export default function AuctionEditor() {
     if (!id) return undefined;
     const ctrl = new AbortController();
     setLoading(true);
-    Promise.all([api.get(`/auctions/${id}`, { signal: ctrl.signal }), api.get(`/auctions/${id}/lots`, { signal: ctrl.signal })])
-      .then(([{ auction: a }, { items }]) => {
+    Promise.all([api.get(`/auctions/${id}`, { signal: ctrl.signal }), api.get(`/auctions/${id}/lots`, { signal: ctrl.signal }), api.get(`/auctions/${id}/teams`, { signal: ctrl.signal })])
+      .then(([{ auction: a }, { items }, { items: teamItems }]) => {
         if (a.myRole && a.myRole !== 'organiser') { navigate(`/auctions/${id}`, { replace: true }); return; }
         setAuction(a);
         setDetails({ name: a.name || '', description: a.description || '', scheduledAt: toLocalInput(a.scheduledAt), venue: a.venue || '', contactPhone: a.contactPhone || '', maxTeams: a.maxTeams || 8 });
@@ -468,6 +473,8 @@ export default function AuctionEditor() {
         setRules({ ...r, purseCr: lakhsToCr(r.purse) });
         setPayment({ entryFee: a.entryFee || 0, prize: a.prize || 0, paymentQrFileId: a.paymentQrFileId || null, bannerFileId: a.bannerFileId || null });
         setSelected(items.filter((l) => l.playerId).map(lotToEntry));
+        setTeams(teamItems);
+        setPick(initialPick(teamItems));
       })
       .catch((e) => { if (e.name !== 'AbortError') setLoadError(e); })
       .finally(() => setLoading(false));
@@ -552,6 +559,15 @@ export default function AuctionEditor() {
       setAuction(a);
       return a.id;
     }
+    if (s === 3) {
+      if (isLocked) return auction.id;
+      await saveTeamPick(auction, teams, pick);
+      const [{ auction: a }, { items }] = await Promise.all([api.get(`/auctions/${auction.id}`), api.get(`/auctions/${auction.id}/teams`)]);
+      setAuction(a);
+      setTeams(items);
+      setPick(initialPick(items));
+      return a.id;
+    }
     const { auction: a } = await api.patch(`/auctions/${auction.id}`, {
       entryFee: paymentsOn ? Math.max(0, Math.round(Number(payment.entryFee) || 0)) : 0, prize: Math.max(0, Math.round(Number(payment.prize) || 0)),
       paymentQrFileId: payment.paymentQrFileId, bannerFileId: payment.bannerFileId,
@@ -576,10 +592,11 @@ export default function AuctionEditor() {
   });
 
   const finish = (publish) => run(async () => {
-    const savedId = await saveStep(3);
+    const savedId = await saveStep(LAST);
     if (!savedId) return;
     if (publish) {
       if (selected.length === 0) { setError('Add at least one player before you publish.'); setStep(2); return; }
+      if (teams.filter((t) => t.status === 'approved').length < 2 && auction?.mode === 'room') { setError('Add at least two teams before you publish.'); setStep(3); return; }
       await api.post(`/auctions/${savedId}/publish`);
       notify.success('Auction published. Share the code with your teams.');
     } else notify.success(auction?.status === 'draft' ? 'Draft saved' : 'Changes saved');
@@ -604,7 +621,7 @@ export default function AuctionEditor() {
       <div className="page-head" style={{ marginTop: 12 }}>
         <div>
           <h1>{auction ? (isDraft ? 'Finish your auction' : 'Edit auction') : 'Create an auction'}</h1>
-          <p className="muted">{auction ? auction.name : 'Four short steps. Your work is saved at every step.'}</p>
+          <p className="muted">{auction ? auction.name : 'Five short steps. Your work is saved at every step.'}</p>
         </div>
         {isLocked && <span className="badge badge-wait"><Lock size={13} />Rules and players are locked</span>}
       </div>
@@ -625,11 +642,13 @@ export default function AuctionEditor() {
           {step === 0 && <DetailsStep value={details} onChange={setDetails} errors={errors} />}
           {step === 1 && <RulesStep rules={rules} onChange={setRules} errors={errors} readOnly={isLocked} />}
           {step === 2 && <PlayersStep auction={auction} selected={selected} setSelected={setSelected} readOnly={isLocked} />}
-          {step === 3 && <PaymentStep value={payment} onChange={setPayment} auction={auction} details={details} rules={rules} selected={selected} />}
+          {step === 3 && <TeamsStep auction={auction} teams={teams} pick={pick} setPick={setPick} readOnly={isLocked}
+            reload={async () => { const { items } = await api.get(`/auctions/${auction.id}/teams`); setTeams(items); }} />}
+          {step === LAST && <PaymentStep value={payment} onChange={setPayment} auction={auction} details={details} rules={rules} selected={selected} teamCount={teams.filter((t) => t.status === 'approved').length} />}
 
           <div className="wizard-foot">
             {step > 0 ? <Button onClick={() => goTo(step - 1)} disabled={saving}><ArrowLeft />Back</Button> : <span />}
-            {step < 3 ? (
+            {step < LAST ? (
               <Button variant="primary" size="lg" loading={saving} onClick={() => goTo(step + 1)}>
                 {step === 0 && !auction ? 'Create and continue' : 'Save and continue'}
               </Button>
