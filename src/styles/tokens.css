@@ -1,0 +1,80 @@
+/* Black + lacquer red. Red is the ball's leather: deep, glossy, liquid. Cream text instead of cold white.
+   Semantic names (accent/red/green) are kept so components don't hard-code colours. */
+:root {
+  --bg: #0a0909;
+  --bg-2: #0f0e0e;
+  --surface: #151313;
+  --surface-2: #1c1a19;
+  --surface-3: #252220;
+  --line: #2a2625;
+  --line-strong: #3a3533;
+
+  --text: #f3ece2;      /* cream */
+  --text-2: #cfc6ba;
+  --muted: #9b9188;
+  --faint: #6b625c;
+
+  --accent: #c8102e;     /* ball red */
+  --accent-2: #e0213f;   /* hover / highlight */
+  --accent-deep: #6e0b16;/* maroon */
+  --accent-ink: #fff5ec; /* text on red */
+  --accent-soft: rgba(200, 16, 46, 0.14);
+  --accent-gloss: radial-gradient(120% 140% at 30% 20%, #ff4a5f 0%, #c8102e 38%, #7d0a17 78%, #4a050d 100%);
+
+  /* Sold = cream on red stamp, unsold = ash. Green kept only for success states (approved, saved). */
+  --green: #4fae7b;
+  --green-soft: rgba(79, 174, 123, 0.14);
+  --red: #e5484d;
+  --green-line: rgba(79, 174, 123, 0.35);
+  --green-text: #9ad7b5;
+  --green-hover: #5fc08c;
+  --red-soft: rgba(229, 72, 77, 0.14);
+  --red-soft-2: rgba(229, 72, 77, 0.24);
+  --red-line: rgba(229, 72, 77, 0.38);
+  --red-text: #ff9a94;   /* pale red for text on dark */
+  --red-text-2: #ffbdb6;
+  --accent-line: rgba(200, 16, 46, 0.4);
+  --accent-text: #ff8f9a;
+  /* "blue" is now a neutral ash (info/secondary states) */
+  --blue: #a39e96;
+  --blue-soft: rgba(163, 158, 150, 0.14);
+  --blue-line: rgba(163, 158, 150, 0.32);
+  --blue-text: #d6cfc5;
+  --line-hover: #4a4441;
+
+  --font: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* Wide, light caps for hero/section headlines (Archivo at 125% width). Condensed stays for numbers. */
+  --wide: 'Archivo Variable', 'Inter Variable', system-ui, sans-serif;
+  --display: 'Barlow Condensed', 'Inter Variable', system-ui, sans-serif;
+
+  /* Type scale (fluid). Three faces only: --wide for caps headlines, --display for numbers, --font for body. */
+  --fs-hero: clamp(56px, 11vw, 176px);
+  --fs-h1: clamp(36px, 5.2vw, 76px);
+  --fs-h2: clamp(26px, 3vw, 40px);
+  --fs-h3: 21px;
+  --fs-lead: clamp(17px, 1.4vw, 20px);
+  --fs-body: 16px;
+  --fs-small: 14px;
+  --fs-eyebrow: 12px;
+  --fs-price: clamp(64px, 9vw, 140px);
+  --lh-caps: 0.94;
+  --lh-body: 1.55;
+  --track-caps: 0.015em;
+  --track-eyebrow: 0.14em;
+  --measure: 62ch;
+  --text-strong: rgba(243, 236, 226, 0.9);  /* body on black, >= 85% */
+  --text-soft: rgba(243, 236, 226, 0.7);    /* secondary, >= 65% */
+
+  --r-sm: 8px;
+  --r: 12px;
+  --r-lg: 16px;
+  --r-xl: 22px;
+
+  --shadow: 0 1px 0 rgba(255, 240, 225, 0.03) inset, 0 8px 24px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.6);
+  --ring: 0 0 0 3px rgba(200, 16, 46, 0.45);
+
+  --nav-h: 60px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  color-scheme: dark;
+}

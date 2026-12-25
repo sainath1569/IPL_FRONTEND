@@ -1,0 +1,287 @@
+/* ============ Live auction room ============ */
+.lv-root { min-height: 100vh; background: var(--bg); display: flex; flex-direction: column; }
+.lv-center { align-items: center; justify-content: center; padding: 24px; }
+.lv-text { color: var(--text); }
+
+/* Top bar */
+.lv-top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 14px; background: rgba(10, 9, 9, .82); backdrop-filter: blur(14px); border-bottom: 1px solid rgba(255, 236, 220, .07); }
+.lv-top-title { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+.lv-top-title h1 { font-size: 17px; font-weight: 600; }
+.lv-top-meta { display: flex; align-items: center; gap: 6px; flex: none; }
+.lv-conn, .lv-viewers { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); padding: 0 8px; height: 32px; }
+.lv-conn svg, .lv-viewers svg { width: 16px; height: 16px; }
+.lv-conn.is-connected svg { color: var(--green); }
+.lv-conn.is-reconnecting svg, .lv-conn.is-connecting svg { color: #d9a441; }
+.lv-conn.is-offline svg { color: var(--red); }
+.lv-role { font-size: 12px; font-weight: 600; height: 28px; display: inline-flex; align-items: center; padding: 0 10px; border-radius: 999px; background: var(--surface-3); color: var(--text-2); max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lv-role.is-org { background: rgba(243, 236, 226, .08); color: var(--text); }
+.lv-role.is-team { background: rgba(243, 236, 226, .08); color: var(--text); }
+.lv-banner { background: #2a2118; color: #f1d39b; font-size: 13px; font-weight: 600; text-align: center; padding: 5px 12px; }
+.lv-banner.is-offline { background: var(--accent-deep); color: var(--accent-ink); }
+.lv-kbd { font-family: var(--font); font-size: 11px; font-weight: 600; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 5px; border: 1px solid currentColor; opacity: .55; display: inline-grid; place-items: center; }
+
+/* Grid */
+.lv-grid { flex: 1; display: grid; grid-template-columns: 290px minmax(0, 1fr) 360px; gap: 16px; padding: 16px; align-items: start; }
+.lv-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.lv-col-teams, .lv-col-side { position: sticky; top: 72px; max-height: calc(100vh - 88px); overflow: auto; }
+@media (max-width: 1180px) {
+  .lv-grid { grid-template-columns: minmax(0, 1fr) 340px; grid-template-areas: 'stage side' 'teams side'; }
+  .lv-col-stage { grid-area: stage; }
+  .lv-col-side { grid-area: side; }
+  .lv-col-teams { grid-area: teams; position: static; max-height: none; }
+}
+@media (max-width: 960px) {
+  .lv-grid { grid-template-columns: 1fr; grid-template-areas: 'stage' 'side' 'teams'; }
+  .lv-col-side { position: static; max-height: none; }
+}
+.lv-mobile { display: flex; flex-direction: column; gap: 12px; padding: 12px; }
+.lv-root.has-bidpanel .lv-mobile { padding-bottom: 12px; }
+
+/* Panels */
+.lv-panel { background: var(--glass); border: 1px solid var(--glass-line); border-radius: var(--r-lg); box-shadow: var(--glass-hi); }
+.lv-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px; border-bottom: 1px solid rgba(255, 236, 220, .06); }
+.lv-panel-head h3 { font-size: 15px; }
+
+/* ---------- Stage ---------- */
+.lv-stage {
+  --team: var(--line-strong);
+  position: relative; overflow: hidden; isolation: isolate; border-radius: var(--r-xl); border: 1px solid var(--glass-line);
+  background: #070606;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 225, .06), 0 30px 80px rgba(0, 0, 0, .5);
+  min-height: min(640px, calc(100vh - 104px));
+  display: flex; flex-direction: column;
+}
+.lv-stage > .ambient { z-index: -1; opacity: .9; }
+.lv-stage > :not(.ambient) { position: relative; }
+/* The leading team shows as its mark + name under the bid; the stage itself stays black and red. */
+
+.lv-lot { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 28px; align-items: center; padding: 44px 40px 8px 48px; }
+.lv-photo { box-shadow: 0 0 0 1px rgba(255, 236, 220, .12), 0 20px 50px rgba(0, 0, 0, .6); background: #1a1716 !important; font-family: var(--display) !important; }
+.lv-player-name { font-family: var(--display); font-weight: 700; text-transform: uppercase; font-size: clamp(34px, 4.4vw, 60px); line-height: .95; letter-spacing: .005em; }
+.lv-facts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.lv-chip { height: 26px; display: inline-flex; align-items: center; padding: 0 10px; border-radius: 6px; background: rgba(243, 236, 226, .06); border: 1px solid rgba(255, 236, 220, .08); color: var(--text-2); font-size: 13px; font-weight: 500; }
+.lv-chip.is-blue { color: var(--text); border-color: rgba(255, 236, 220, .22); }
+.lv-chip.is-quiet { background: transparent; color: var(--muted); padding-left: 2px; }
+.lv-base { margin-top: 14px; color: var(--muted); font-size: 14px; }
+.lv-base strong { color: var(--text); font-size: 18px; margin-left: 4px; }
+
+.lv-bid { padding: 16px 40px 44px 48px; margin-top: auto; }
+.lv-bid-label { color: var(--muted); font-size: 14px; }
+.lv-money { display: inline-flex; align-items: baseline; gap: 4px; font-family: var(--display); font-weight: 700; color: var(--text); line-height: .9; font-variant-numeric: tabular-nums; text-shadow: 0 4px 40px rgba(200, 16, 46, .35); }
+.lv-money.is-bumped { animation: lv-bump .5s var(--ease); }
+@keyframes lv-bump { 0% { transform: translateY(6px); opacity: .4; } 100% { transform: none; opacity: 1; } }
+.lv-money-rupee { font-size: clamp(40px, 5vw, 64px); font-weight: 600; color: var(--accent); }
+.lv-money-value { font-size: clamp(88px, 12vw, 168px); letter-spacing: -.01em; }
+.lv-money-unit { font-size: clamp(36px, 4.4vw, 60px); font-weight: 600; margin-left: 6px; color: var(--text-2); }
+.lv-bid-leader { display: flex; align-items: center; gap: 12px; margin-top: 12px; min-height: 40px; }
+.lv-leader-name { font-family: var(--display); font-weight: 600; font-size: 28px; text-transform: uppercase; letter-spacing: .01em; }
+
+/* Countdown bar across the top of the stage */
+.lv-clock { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: flex-end; padding: 12px 18px 0; z-index: 1; }
+.lv-clock-bar { position: absolute; top: 0; left: 0; right: 0; height: 4px; background: rgba(255, 240, 225, .06); }
+.lv-clock-bar span { display: block; height: 100%; background: var(--text-2); transition: width .12s linear, background .2s; }
+.lv-clock-text { font-size: 28px; color: var(--text); }
+.lv-clock.is-urgent .lv-clock-bar span { background: var(--accent); }
+.lv-clock.is-urgent .lv-clock-text { color: var(--accent-2); animation: lv-tick 1s steps(2) infinite; }
+.lv-clock.is-held .lv-clock-bar span { background: var(--muted); }
+.lv-clock.is-held .lv-clock-text { font-size: 15px; color: var(--muted); }
+.lv-clock.is-expired .lv-clock-text { font-size: 14px; font-weight: 600; color: var(--text); background: rgba(243, 236, 226, .08); padding: 5px 12px; border-radius: 999px; font-family: var(--font); }
+@keyframes lv-tick { 50% { opacity: .55; } }
+
+.lv-paused-tag { position: absolute !important; top: 16px; left: 50%; transform: translateX(-50%); background: #2a2118; color: #f1d39b; font-weight: 700; font-size: 13px; padding: 4px 12px; border-radius: 999px; z-index: 2; }
+
+/* Stamp */
+.lv-stamp { position: absolute !important; inset: 0; display: grid; place-items: center; z-index: 5; background: rgba(7, 6, 6, .62); animation: fade .2s var(--ease); pointer-events: none; }
+.lv-stamp-inner { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px 34px 22px; border: 5px solid currentColor; border-radius: 14px; transform: rotate(-6deg); background: rgba(10, 9, 9, .88); animation: lv-stamp .45s cubic-bezier(.2, 1.4, .4, 1) both; box-shadow: 0 0 0 2px rgba(10, 9, 9, .9), 0 30px 80px rgba(0, 0, 0, .6); }
+.lv-stamp.is-sold { color: var(--accent); }
+.lv-stamp.is-sold .lv-stamp-word { text-shadow: 0 0 1px currentColor; filter: url(#lv-ink); }
+.lv-stamp.is-unsold { color: var(--muted); }
+.lv-stamp-word { font-family: var(--display); font-weight: 700; font-size: clamp(64px, 9vw, 120px); line-height: .85; text-transform: uppercase; letter-spacing: .04em; }
+.lv-stamp-name { font-family: var(--display); font-size: 26px; font-weight: 600; color: var(--text); text-transform: uppercase; }
+.lv-stamp-team { display: inline-flex; align-items: center; gap: 8px; color: var(--text-2); font-weight: 600; }
+@keyframes lv-stamp { from { opacity: 0; transform: rotate(-6deg) scale(1.8); } to { opacity: 1; transform: rotate(-6deg) scale(1); } }
+
+/* Waiting / between / complete */
+.lv-stage-wait { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px; padding: 48px 24px; }
+.lv-wait-icon { width: 44px; height: 44px; color: var(--text-2); }
+.lv-wait-title { font-family: var(--display); font-size: clamp(32px, 4vw, 48px); font-weight: 700; text-transform: uppercase; }
+.lv-wait-meta { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; color: var(--text-2); }
+.lv-wait-meta span { display: inline-flex; align-items: center; gap: 6px; }
+.lv-wait-meta svg { width: 16px; height: 16px; color: var(--muted); }
+.lv-wait-teams { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 8px; max-width: 640px; }
+.lv-wait-team { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px 4px 4px; border-radius: 999px; background: rgba(243, 236, 226, .05); border: 1px solid rgba(255, 236, 220, .09); font-weight: 600; font-size: 14px; }
+.lv-summary { display: flex; gap: 32px; flex-wrap: wrap; justify-content: center; margin: 6px 0; }
+.lv-summary div { display: flex; flex-direction: column; align-items: center; }
+.lv-summary .num { font-size: 40px; color: var(--text); line-height: 1; }
+.lv-summary small { color: var(--muted); font-size: 13px; margin-top: 4px; }
+
+.lv-stage-between { display: flex; flex-direction: column; gap: 22px; padding: 36px 40px; justify-content: center; }
+.lv-last, .lv-upnext { display: flex; flex-direction: column; gap: 10px; }
+.lv-last-row, .lv-upnext-row { display: flex; align-items: center; gap: 16px; }
+.lv-last-name { font-family: var(--display); font-weight: 600; font-size: 26px; text-transform: uppercase; }
+.lv-last-out { font-weight: 600; }
+.lv-last-out.is-sold { color: var(--text); }
+.lv-last-out.is-sold strong { color: var(--accent-2); }
+.lv-last-out.is-unsold { color: var(--muted); }
+.lv-upnext { padding-top: 22px; border-top: 1px solid rgba(255, 236, 220, .07); }
+.lv-upnext-name { font-family: var(--display); font-weight: 700; font-size: clamp(30px, 3.6vw, 44px); text-transform: uppercase; line-height: 1; }
+
+/* ---------- Bid panel (team owner) ---------- */
+.lv-bidpanel { padding: 16px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 16px 20px; align-items: center; }
+.lv-bidpanel-team { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.lv-bidpanel-name { font-weight: 700; font-size: 16px; }
+.lv-mystats { display: flex; gap: 22px; margin: 0; }
+.lv-mystats div { display: flex; flex-direction: column; }
+.lv-mystats dt { font-size: 12px; color: var(--muted); }
+.lv-mystats dd { margin: 0; font-size: 22px; line-height: 1.1; }
+.lv-mystats dd small { font-size: 14px; color: var(--muted); }
+.lv-bidbar { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; }
+.lv-bidbtn { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; height: 68px; border-radius: 14px; border: 0; cursor: pointer; background: var(--accent); color: var(--accent-ink); font-family: var(--display); font-weight: 700; font-size: 30px; text-transform: uppercase; letter-spacing: .02em; transition: filter .12s, transform .06s, box-shadow .06s; background: var(--accent-gloss); box-shadow: inset 0 1px 0 rgba(255, 200, 205, .35), inset 0 -10px 24px rgba(60, 0, 8, .35), 0 6px 0 var(--accent-deep), 0 14px 30px rgba(200, 16, 46, .28); }
+.lv-bidbtn svg { width: 26px; height: 26px; }
+.lv-bidbtn:hover:not(:disabled) { filter: brightness(1.08) saturate(1.05); }
+.lv-bidbtn:active:not(:disabled) { transform: translateY(4px); box-shadow: inset 0 1px 0 rgba(255, 200, 205, .3), inset 0 -6px 18px rgba(60, 0, 8, .35), 0 2px 0 var(--accent-deep); }
+.lv-bidbtn:disabled { cursor: not-allowed; background: #1a1716; color: var(--muted); box-shadow: inset 0 1px 0 rgba(255, 240, 225, .04); font-size: 22px; filter: none; }
+.lv-bidbtn.is-leading:disabled { background: #1a1716; color: var(--text); opacity: 1; box-shadow: inset 0 0 0 1px rgba(200, 16, 46, .55); }
+.lv-bidbtn:disabled { opacity: 1; }
+.lv-bid-reason { min-height: 18px; text-align: center; font-size: 13px; color: var(--muted); }
+@media (max-width: 760px) {
+  .lv-bidpanel { grid-template-columns: 1fr; position: sticky; bottom: 0; z-index: 15; border-radius: var(--r-lg) var(--r-lg) 0 0; margin: 0 -12px -12px; padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); box-shadow: 0 -12px 32px rgba(0, 0, 0, .55); background: #0c0b0a; }
+  .lv-bidpanel-team { display: none; }
+  .lv-mystats { justify-content: space-between; }
+  .lv-mystats dd { font-size: 18px; }
+  .lv-bidbtn { height: 60px; font-size: 26px; }
+}
+
+/* ---------- Organiser console ---------- */
+.lv-console { display: flex; flex-direction: column; gap: 14px; padding-bottom: 16px; }
+.lv-console > :not(.lv-panel-head) { margin: 0 16px; }
+.lv-console-open { display: flex; flex-direction: column; gap: 8px; }
+.lv-hammer { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.lv-hammer .btn { font-family: var(--display); text-transform: uppercase; font-size: 24px; letter-spacing: .02em; padding: 0 12px; }
+.lv-hammer .btn svg { width: 22px; height: 22px; }
+.lv-bidfor { display: flex; flex-direction: column; gap: 8px; }
+.lv-bidfor-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.lv-bidfor-btn { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 10px 0 8px; border-radius: 10px; border: 1px solid rgba(255, 236, 220, .1); background: rgba(243, 236, 226, .03); color: var(--text); cursor: pointer; font-weight: 600; font-size: 13px; text-align: left; min-width: 0; }
+.lv-bidfor-btn:hover:not(:disabled) { border-color: rgba(255, 236, 220, .28); background: rgba(243, 236, 226, .06); }
+.lv-bidfor-btn:disabled { opacity: .42; cursor: not-allowed; }
+.lv-bidfor-btn.is-leading { opacity: 1; border-color: rgba(200, 16, 46, .6); background: rgba(200, 16, 46, .08); }
+.lv-bidfor-why { font-size: 11px; color: var(--muted); font-weight: 500; flex: none; }
+.lv-bidfor-btn .lv-kbd { opacity: .45; }
+
+.lv-picker-group { margin-bottom: 14px; }
+.lv-picker-set { font-weight: 700; font-size: 14px; margin-bottom: 6px; }
+.lv-picker-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 10px; border: 0; border-radius: 10px; background: none; cursor: pointer; text-align: left; }
+.lv-picker-row:hover, .lv-picker-row:focus-visible { background: rgba(243, 236, 226, .05); }
+
+/* ---------- Teams ---------- */
+.lv-teams { list-style: none; margin: 0; padding: 8px; display: flex; flex-direction: column; gap: 4px; }
+.lv-team { --team: var(--line-strong); display: flex; gap: 12px; align-items: center; width: 100%; padding: 10px; border-radius: 12px; border: 1px solid transparent; background: none; cursor: pointer; text-align: left; transition: background .15s, border-color .2s; }
+.lv-team:hover { background: rgba(243, 236, 226, .04); }
+.lv-team.is-leading { border-color: rgba(200, 16, 46, .5); background: rgba(200, 16, 46, .06); }
+.lv-team.is-mine .lv-team-name::after { content: ' · you'; color: var(--muted); font-weight: 500; }
+.lv-team-mark { position: relative; flex: none; }
+.lv-online { position: absolute; right: -2px; bottom: -2px; width: 11px; height: 11px; border-radius: 50%; background: var(--faint); border: 2px solid #0e0d0c; }
+.lv-online.is-on { background: var(--green); }
+.lv-team-body { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 0; }
+.lv-team-name { font-weight: 600; font-size: 14px; }
+.lv-team-purse { font-size: 17px; color: var(--text); flex: none; }
+.lv-purse-bar { height: 3px; border-radius: 3px; background: rgba(243, 236, 226, .08); overflow: hidden; }
+.lv-purse-bar span { display: block; height: 100%; background: var(--team); border-radius: 4px; transition: width .4s var(--ease); }
+
+.lv-squad-head { display: flex; gap: 16px; align-items: center; margin-bottom: 16px; }
+.lv-squad-head .lv-mystats { flex-wrap: wrap; gap: 14px 22px; }
+.lv-squad { list-style: none; margin: 0; padding: 0; }
+.lv-squad li { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid rgba(255, 236, 220, .06); }
+.lv-squad li:last-child { border-bottom: 0; }
+
+/* ---------- Feeds ---------- */
+.lv-sidetabs .tabs { padding: 0 8px; }
+.lv-sidetabs-body { max-height: 520px; overflow: auto; }
+.lv-feed { list-style: none; margin: 0; padding: 6px 8px; }
+.lv-feed li { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 8px; font-size: 14px; }
+.lv-feed li.is-top { background: rgba(200, 16, 46, .08); box-shadow: inset 2px 0 0 var(--accent); }
+.lv-feed li.is-top .num { color: var(--text); }
+.lv-feed .num { font-size: 16px; flex: none; }
+.lv-feed-empty { padding: 28px 16px; text-align: center; color: var(--muted); font-size: 14px; }
+.lv-unsold-tag { font-size: 12px; font-weight: 600; color: var(--muted); flex: none; }
+.lv-lots .tabs { padding: 0 8px; }
+.lv-lots-search { margin: 10px 14px 4px; }
+.lv-lots-list li.lv-lot-item { display: block; padding: 0; }
+.lv-lot-set { font-size: 12px; font-weight: 700; color: var(--muted); padding: 10px 8px 4px; }
+.lv-lot-row { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 8px; }
+.lv-lot-row:hover { background: rgba(243, 236, 226, .04); }
+
+.lv-viewer-note { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--muted); font-size: 13px; padding: 0 16px 20px; }
+.lv-viewer-note svg { width: 16px; height: 16px; }
+
+/* ---------- Small screens ---------- */
+@media (max-width: 760px) {
+  .lv-top { height: 52px; padding: 0 8px; gap: 6px; }
+  .lv-top-title h1 { font-size: 15px; }
+  .lv-hide-sm { display: none !important; }
+  .lv-role { max-width: 96px; }
+  .lv-top-title { min-width: 96px; }
+  .lv-top-title .badge { display: none; }
+  .lv-viewers { padding: 0 4px; }
+  .lv-conn { padding: 0 4px; }
+  .lv-stage { min-height: 0; border-radius: var(--r-lg); }
+  .lv-stage-lot { min-height: 0; }
+  .lv-lot { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 14px; padding: 36px 18px 4px; }
+  .lv-lot .avatar { width: 112px !important; height: 112px !important; font-size: 38px !important; }
+  .lv-facts { justify-content: center; }
+  .lv-bid { padding: 10px 18px 24px; text-align: center; }
+  .lv-bid-leader { justify-content: center; }
+  .lv-leader-name { font-size: 22px; }
+  .lv-money-value { font-size: 88px; }
+  .lv-stage-between { padding: 24px 18px; }
+  .lv-hammer .btn { font-size: 20px; height: 54px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lv-stamp-inner { animation: none; }
+  .lv-clock.is-urgent .lv-clock-text { animation: none; }
+}
+
+/* ============ Results page ============ */
+.rs-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 24px; }
+.rs-stat { padding: 16px 18px; }
+.rs-stat dt { font-size: 13px; color: var(--muted); }
+.rs-stat dd { margin: 4px 0 0; font-family: var(--display); font-weight: 600; font-size: 30px; line-height: 1.05; }
+.rs-stat dd small { display: block; font-family: var(--font); font-size: 13px; font-weight: 500; color: var(--text-2); margin-top: 2px; }
+.rs-teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 16px; }
+.rs-team { --team: var(--line-strong); overflow: hidden; break-inside: avoid; }
+.rs-team-head { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-bottom: 1px solid rgba(255, 236, 220, .06); }
+.rs-team-head h2 { font-size: 18px; }
+.rs-team-money { display: flex; gap: 18px; margin-left: auto; text-align: right; }
+.rs-team-money div { display: flex; flex-direction: column; }
+.rs-team-money dt { font-size: 12px; color: var(--muted); }
+.rs-team-money dd { margin: 0; font-family: var(--display); font-weight: 600; font-size: 20px; }
+.rs-team .table td, .rs-team .table th { padding: 9px 14px; }
+.rs-player { display: flex; align-items: center; gap: 10px; min-width: 0; }
+@media (max-width: 860px) { .rs-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rs-teams { grid-template-columns: 1fr; } }
+@media (max-width: 480px) { .rs-team-money { gap: 12px; } .rs-team-head { flex-wrap: wrap; } }
+
+@media print {
+  body { background: #fff; color: #000; font-size: 12px; }
+  .no-print, nav, header, .notice-host { display: none !important; }
+  .card, .rs-stat { background: #fff !important; border-color: #ccc !important; box-shadow: none !important; }
+  .rs-teams { grid-template-columns: 1fr 1fr; }
+  .rs-team { page-break-inside: avoid; }
+  .muted, .faint, .rs-stat dt, .rs-team-money dt { color: #555 !important; }
+  .table th { color: #333; }
+  .table td, .table th, .rs-team-head { border-color: #ddd !important; }
+  .badge { background: none !important; color: #000 !important; border: 1px solid #999; }
+  .avatar { border: 1px solid #ccc; }
+  .container { max-width: none; padding: 0; }
+  .page { padding: 0; }
+  h1, h2, .rs-stat dd, .rs-team-money dd { color: #000 !important; }
+}
+
+/* Hammer buttons: SELL is the one glossy red action; UNSOLD is ash. */
+.lv-hammer .lv-sell { background: var(--accent-gloss); border-color: transparent; color: var(--accent-ink); box-shadow: inset 0 1px 0 rgba(255, 200, 205, .35), inset 0 -8px 20px rgba(60, 0, 8, .35), 0 4px 0 var(--accent-deep); }
+.lv-hammer .lv-sell:hover:not(:disabled) { filter: brightness(1.08); background: var(--accent-gloss); }
+.lv-hammer .lv-sell:disabled { background: #1a1716; color: var(--faint); box-shadow: none; }
+.lv-hammer .lv-unsold-btn { color: var(--text-2); border-color: rgba(255, 236, 220, .16); }
+.lv-hammer .lv-unsold-btn:hover { color: var(--text); background: rgba(243, 236, 226, .05); }
+.lv-lead-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px rgba(200, 16, 46, .25); flex: none; }
+.lv-leader-name { color: var(--text); }

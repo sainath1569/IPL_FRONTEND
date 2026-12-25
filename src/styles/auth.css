@@ -1,141 +1,100 @@
-/* Shared Auth Styles */
-.auth-container {
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: 
-    url('https://wallpapercave.com/wp/wp11602538.jpg') no-repeat center center/cover;
-  padding: 2rem;
-}
+/* Auth pages: black + lacquer red. Scoped under .ax so app.css's base .auth rules stay as the fallback. */
 
-.auth-card {
-  background: rgba(30, 41, 59, 0.35);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border-radius: 16px;
-  padding: 3rem;
-  width: 100%;
-  max-width: 550px;
-  box-shadow: 0 8px 32px rgba(31, 38, 135, 0.15);
-  border: 1px solid rgba(255, 255, 255, 0.25);
+.ax .auth-visual { background: #0b0707; }
+/* Lord's in its natural colours; only a dark fade at top and bottom so the nav and quote stay readable. */
+.ax .auth-visual img { filter: none; mix-blend-mode: normal; }
+.ax .auth-visual::before {
+  background: linear-gradient(180deg, rgba(10, 9, 9, 0.5) 0%, rgba(10, 9, 9, 0) 28%, rgba(10, 9, 9, 0) 52%, rgba(10, 9, 9, 0.92) 100%);
+  mix-blend-mode: normal;
 }
+.ax .auth-visual::after { content: none; }
+.ax .auth-visual blockquote {
+  font-family: var(--wide); font-stretch: 125%; font-weight: 400; text-transform: uppercase;
+  font-size: clamp(30px, 3.2vw, 46px); line-height: 1.02; letter-spacing: 0.01em; max-width: 13ch;
+}
+.ax .auth-visual p { color: var(--text-2); }
 
-.auth-header {
-  text-align: center;
-  margin-bottom: 2.5rem;
+.ax .auth-panel { position: relative; overflow: hidden; isolation: isolate; background: var(--bg); border-left: 1px solid var(--line); }
+.ax .auth-panel > .ambient { opacity: 0.8; }
+.ax .auth-form {
+  position: relative; z-index: 1;
+  padding: 32px 30px 28px; border-radius: var(--r-xl);
+  background: rgba(14, 12, 12, 0.72);
+  border: 1px solid rgba(255, 228, 210, 0.08);
+  box-shadow: 0 1px 0 rgba(255, 240, 225, 0.05) inset, 0 30px 80px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(18px) saturate(1.1);
+  -webkit-backdrop-filter: blur(18px) saturate(1.1);
 }
+.ax .auth-form h1 {
+  font-family: var(--wide); font-stretch: 125%; font-weight: 400; text-transform: uppercase;
+  font-size: 26px; line-height: 1.05; letter-spacing: 0.01em;
+}
+.ax .auth-form .sub { margin-top: -4px; }
+.ax .auth-form .input { background: rgba(8, 7, 7, 0.7); }
+.ax .auth-form .btn-primary {
+  background: var(--accent-gloss); border-color: rgba(255, 90, 110, 0.35);
+  box-shadow: 0 1px 0 rgba(255, 220, 220, 0.25) inset, 0 10px 30px rgba(200, 16, 46, 0.28);
+}
+.ax .auth-form .btn-primary:hover { filter: brightness(1.08); }
+.ax .auth-alt a, .ax .link { color: var(--accent-text); }
 
-.auth-title {
-  color: #f59e0b;
-  font-size: 2rem;
-  font-weight: 800;
-  margin-bottom: 0.5rem;
+@media (max-width: 900px) {
+  .ax .auth-panel { border-left: 0; }
+  .ax .auth-form { padding: 26px 20px 22px; }
 }
-
-.auth-subtitle {
-  color: rgba(255, 255, 255, 0.8);
-  font-size: 1rem;
-}
-.auth-subtitle1 {
-  color:#f59e0b;
-  font-size: 1.5rem;
-}
-.auth-input-container {
-  margin-bottom: 1.5rem;
-}
-
-.auth-label {
-  display: block;
-  color: rgba(255, 255, 255, 0.85);
-  font-size: 0.95rem;
-  margin-bottom: 0.5rem;
-}
-
-.auth-input {
-  width: 100%;
-  padding: 1rem;
-  background: rgba(15, 23, 42, 0.7);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 8px;
-  color: white;
-  font-size: 1rem;
-  transition: all 0.3s ease;
-}
-
-.auth-input:focus {
-  outline: none;
-  border-color: #f59e0b;
-  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);
-}
-
-.auth-actions {
-  margin-top: 2rem;
-}
-
-.auth-button {
-  width: 100%;
-  padding: 1rem;
-  background: #f59e0b;
-  color: #1e293b;
-  border: none;
-  border-radius: 8px;
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.3s ease;
-}
-
-.auth-button:hover {
-  background: #f97316;
-  transform: translateY(-2px);
-}
-
-.auth-button.loading {
-  background: #64748b;
-  cursor: not-allowed;
-}
-
-.auth-footer {
-  text-align: center;
-  margin-top: 2rem;
-  padding-top: 1.5rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.auth-link-text {
-  color: rgba(255, 255, 255, 0.7);
-  font-size: 0.95rem;
-}
-
-.auth-link {
-  color: #f59e0b;
-  font-weight: 600;
-  text-decoration: none;
-  transition: all 0.2s ease;
-}
-
-.auth-link:hover {
-  text-decoration: underline;
-}
-
-/* Responsive Styles */
-@media (max-width: 768px) {
-  .auth-card {
-    padding: 2rem;
-  }
-  
-  .auth-title {
-    font-size: 1.8rem;
-  }
-}
-
 @media (max-width: 480px) {
-  .auth-container {
-    padding: 1rem;
-  }
-  
-  .auth-card {
-    padding: 1.5rem;
+  .ax .auth-form { background: transparent; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; padding: 8px 0; }
+}
+
+/* ---- Full-screen Lord's with the card on top ---- */
+.auth-full { position: relative; min-height: 100vh; min-height: 100dvh; isolation: isolate; display: flex; flex-direction: column; overflow: hidden; background: #0a0909; }
+.auth-full .auth-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 62%; z-index: -2; }
+.auth-full .auth-shade {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(10, 9, 9, 0.55) 0%, rgba(10, 9, 9, 0) 22%),
+    linear-gradient(270deg, rgba(10, 9, 9, 0.78) 0%, rgba(10, 9, 9, 0.25) 45%, rgba(10, 9, 9, 0.45) 100%);
+}
+.auth-full .auth-top { padding: 24px clamp(20px, 4vw, 48px); }
+.auth-full .auth-stage {
+  flex: 1; width: 100%; max-width: 1240px; margin: 0 auto;
+  display: grid; grid-template-columns: minmax(360px, 420px) minmax(0, 1fr); gap: 48px; align-items: center;
+  padding: 16px clamp(20px, 4vw, 48px) 48px;
+}
+.auth-full .auth-copy blockquote {
+  margin: 0; font-family: var(--wide); font-stretch: 125%; font-weight: 400; text-transform: uppercase;
+  font-size: clamp(34px, 4vw, 58px); line-height: 1.02; max-width: 13ch; color: var(--text);
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.5);
+}
+.auth-full .auth-copy { justify-self: end; text-align: right; }
+.auth-full .auth-copy blockquote { margin-left: auto; }
+.auth-full .auth-copy p { margin-left: auto; margin-top: 16px; max-width: 420px; color: var(--text-2); text-shadow: 0 1px 12px rgba(0, 0, 0, 0.6); }
+.auth-full .auth-form { max-width: none; margin: 0; }
+@media (max-width: 900px) {
+  .auth-full .auth-stage { grid-template-columns: 1fr; gap: 20px; align-content: start; max-width: 460px; }
+  .auth-full .auth-copy { display: none; }
+  .auth-full .auth-shade { background: linear-gradient(180deg, rgba(10, 9, 9, 0.55), rgba(10, 9, 9, 0.35) 40%, rgba(10, 9, 9, 0.7)); }
+}
+@media (max-width: 480px) {
+  /* keep the card readable over the photo on phones */
+  .ax.auth-full .auth-form { background: rgba(14, 12, 12, 0.78); border: 1px solid rgba(255, 228, 210, 0.08); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); padding: 24px 18px 20px; border-radius: var(--r-lg); }
+}
+
+/* Warm black card, warm inputs, no blue autofill. */
+.ax.auth-full .auth-form { background: rgba(16, 12, 11, 0.8); backdrop-filter: blur(18px) saturate(0.85); -webkit-backdrop-filter: blur(18px) saturate(0.85); }
+.ax.auth-full .auth-form .input { background: rgba(6, 5, 5, 0.75); border-color: rgba(255, 228, 210, 0.12); }
+.ax .input:-webkit-autofill, .ax .input:-webkit-autofill:hover, .ax .input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--text); caret-color: var(--text);
+  -webkit-box-shadow: 0 0 0 1000px #0d0a0a inset; box-shadow: 0 0 0 1000px #0d0a0a inset;
+  transition: background-color 9999s ease-out 0s;
+}
+.ax .input:-webkit-autofill:focus { -webkit-box-shadow: 0 0 0 1000px #0d0a0a inset, var(--ring); box-shadow: 0 0 0 1000px #0d0a0a inset, var(--ring); }
+/* More shade behind the headline on the right so it reads over the stands. */
+@media (min-width: 901px) {
+  .auth-full .auth-shade {
+    background:
+      linear-gradient(180deg, rgba(10, 9, 9, 0.55) 0%, rgba(10, 9, 9, 0) 22%),
+      radial-gradient(60% 70% at 85% 55%, rgba(10, 9, 9, 0.72) 0%, rgba(10, 9, 9, 0) 70%),
+      linear-gradient(270deg, rgba(10, 9, 9, 0.55) 0%, rgba(10, 9, 9, 0.15) 50%, rgba(10, 9, 9, 0.35) 100%);
   }
 }

@@ -1,0 +1,48 @@
+.gavel-loader { position: relative; display: grid; place-items: center; flex: none; }
+.gavel-host { position: absolute; inset: 0; }
+.gavel-host canvas { width: 100%; height: 100%; display: block; }
+.page-loader { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.page-loader-label { color: var(--muted); font-size: 13px; }
+.inline-gavel { display: inline-flex; width: 1em; height: 1em; align-items: center; justify-content: center; }
+.inline-gavel svg { width: 1.25em; height: 1.25em; }
+
+/* SVG gavel: same timing as the 3D one (1.25s: raise, hang, strike, rebound) */
+.gavel-svg .gv-arm { transform-box: view-box; transform-origin: 57px 30.6px; }
+.gavel-svg .gv-ring { opacity: 0; transform-box: view-box; transform-origin: 24px 50.5px; }
+.gavel-svg .gv-block { transform-box: view-box; transform-origin: 24px 52px; }
+.gv-loop .gv-arm { animation: gv-arm 1.25s infinite; }
+.gv-loop .gv-ring { animation: gv-ring 1.25s infinite; }
+.gv-loop .gv-block { animation: gv-block 1.25s infinite; }
+.gv-once .gv-arm { animation: gv-arm 1.25s 1 both; }
+.gv-once .gv-ring { animation: gv-ring 1.25s 1 both; }
+.gv-tap .gv-arm { animation: gv-tap .9s infinite; }
+
+@keyframes gv-arm {
+  0%   { transform: rotate(0deg); animation-timing-function: cubic-bezier(.65, 0, .35, 1); }
+  42%  { transform: rotate(-26deg); animation-timing-function: ease-out; }
+  52%  { transform: rotate(-29deg); animation-timing-function: cubic-bezier(.7, 0, 1, .6); }
+  62%  { transform: rotate(0deg); animation-timing-function: ease-out; }
+  67%  { transform: rotate(-3deg); animation-timing-function: ease-in; }
+  73%  { transform: rotate(0deg); }
+  100% { transform: rotate(0deg); }
+}
+@keyframes gv-ring {
+  0%, 61% { opacity: 0; transform: scale(.6); }
+  63% { opacity: .9; transform: scale(.8); }
+  85% { opacity: 0; transform: scale(1.9); }
+  100% { opacity: 0; }
+}
+@keyframes gv-block {
+  0%, 61% { transform: scaleY(1); }
+  63% { transform: scaleY(.9); }
+  70%, 100% { transform: scaleY(1); }
+}
+@keyframes gv-tap {
+  0%, 100% { transform: rotate(0deg); }
+  45% { transform: rotate(-24deg); animation-timing-function: cubic-bezier(.7, 0, 1, .6); }
+  62% { transform: rotate(0deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gavel-svg .gv-arm, .gavel-svg .gv-ring, .gavel-svg .gv-block { animation: none !important; }
+  .gv-loop .gv-arm { transform: rotate(-14deg); }
+}
