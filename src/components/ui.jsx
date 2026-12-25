@@ -1,6 +1,6 @@
 import { useEffect, useId, useState, useSyncExternalStore } from 'react';
 import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
-import { fileUrl } from '../lib/api.js';
+import { fileUrl, mediaUrl } from '../lib/api.js';
 import { initials, onColor } from '../lib/format.js';
 import { InlineGavel, PageLoader } from './Loader.jsx';
 
@@ -106,9 +106,16 @@ export function useConfirm() {
 }
 
 /** Team mark: logo if uploaded, else short name on the team colour. */
+const TEAM_LOGOS = import.meta.glob('../assets/teams/*.png', { eager: true, import: 'default' });
+/** Built-in IPL logo: from logoUrl ("/teams/csk.png") or, failing that, the team's short code. */
+export function builtInLogo(team) {
+  const key = (team?.logoUrl?.match(/\/teams\/([\w-]+)\.png$/)?.[1] || team?.shortName || '').toLowerCase();
+  return key ? TEAM_LOGOS[`../assets/teams/${key}.png`] || null : null;
+}
+
 export function TeamMark({ team, size = 40, className = '' }) {
   if (!team) return <span className={`avatar ${className}`} style={{ width: size, height: size }}>–</span>;
-  const url = fileUrl(team.logoFileId);
+  const url = fileUrl(team.logoFileId) || builtInLogo(team);
   const bg = team.color || '#4a4441';
   return (
     <span className={`avatar ${className}`} style={{ width: size, height: size, background: url ? 'var(--surface-3)' : bg, color: onColor(bg), fontSize: Math.max(11, size * 0.34) }} title={team.name}>
@@ -118,10 +125,12 @@ export function TeamMark({ team, size = 40, className = '' }) {
 }
 
 export function PlayerPhoto({ src, name, size = 44, className = '' }) {
-  const [broken, setBroken] = useState(false);
+  const [brokenSrc, setBrokenSrc] = useState(null);
+  const broken = !!src && brokenSrc === src;
+  const setBroken = () => setBrokenSrc(src);
   return (
     <span className={`avatar avatar-round ${className}`} style={{ width: size, height: size, fontSize: Math.max(11, size * 0.34) }}>
-      {src && !broken ? <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBroken(true)} /> : initials(name)}
+      {src && !broken ? <img src={mediaUrl(src)} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBroken(true)} onLoad={(e) => { if (e.currentTarget.naturalWidth < 8) setBroken(true); }} /> : initials(name)}
     </span>
   );
 }

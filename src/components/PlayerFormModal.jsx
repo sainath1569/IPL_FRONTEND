@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
+import { Upload } from 'lucide-react';
+import { uploadImage } from '../lib/image.js';
 import { money, ROLES } from '../lib/format.js';
 import { Alert, Button, Field, Modal, PlayerPhoto, Switch } from './ui.jsx';
 
@@ -21,6 +23,7 @@ export default function PlayerFormModal({ open, player, countries = [], onClose,
   const [errors, setErrors] = useState({});
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [overseasTouched, setOverseasTouched] = useState(false);
 
   useEffect(() => {
@@ -49,7 +52,7 @@ export default function PlayerFormModal({ open, player, countries = [], onClose,
     const base = Number(form.basePrice);
     if (!Number.isFinite(base) || base <= 0 || !Number.isInteger(base)) errs.basePrice = 'Enter a whole number of lakhs, e.g. 20 or 200.';
     if (form.age !== '' && (!Number.isInteger(Number(form.age)) || Number(form.age) < 10 || Number(form.age) > 60)) errs.age = 'Enter an age between 10 and 60, or leave it empty.';
-    if (form.imageUrl && !/^https?:\/\//i.test(form.imageUrl.trim())) errs.imageUrl = 'Use a full link starting with https://';
+    if (form.imageUrl && !/^https?:\/\//i.test(form.imageUrl.trim()) && !/^\/api\/files\//.test(form.imageUrl.trim())) errs.imageUrl = 'Use a full link starting with https://';
     setErrors(errs);
     if (Object.keys(errs).length) return;
     const body = {
@@ -95,7 +98,20 @@ export default function PlayerFormModal({ open, player, countries = [], onClose,
           <Switch checked={form.overseas} onChange={(v) => { setOverseasTouched(true); set('overseas', v); }} label="Overseas player" />
           <Switch checked={form.capped} onChange={(v) => set('capped', v)} label="Capped (played internationally)" />
         </div>
-        <Field label="Photo link" hint="Optional. A direct link to an image." error={errors.imageUrl}>{(id) => <input id={id} className="input" type="url" placeholder="https://…" value={form.imageUrl} onChange={(e) => set('imageUrl', e.target.value)} />}</Field>
+        <Field label="Photo" hint="Upload a photo, or paste a direct image link (it is saved into the app)." error={errors.imageUrl}>{(id) => (
+          <div className="row" style={{ gap: 8 }}>
+            <input id={id} className="input grow" placeholder="https://… or upload" value={form.imageUrl} onChange={(e) => set('imageUrl', e.target.value)} />
+            <label className={`btn btn-outline ${uploading ? 'is-loading' : ''}`} style={{ cursor: 'pointer' }}>
+              <Upload /> {uploading ? 'Uploading…' : 'Upload photo'}
+              <input type="file" accept="image/*" hidden onChange={async (e) => {
+                const f = e.target.files?.[0]; e.target.value = '';
+                if (!f) return;
+                setUploading(true);
+                try { set('imageUrl', `/api/files/${await uploadImage(f, 1000)}`); } catch (err) { setError(err.message); } finally { setUploading(false); }
+              }} />
+            </label>
+          </div>
+        )}</Field>
         <Field label="Previous teams" hint="Optional. Separate with commas.">{(id) => <input id={id} className="input" placeholder="CSK, MI" value={form.previousTeams} onChange={(e) => set('previousTeams', e.target.value)} />}</Field>
         <button type="submit" hidden />
       </form>

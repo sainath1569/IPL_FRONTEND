@@ -86,7 +86,7 @@ export default function OnTheBlock() {
         if (now - s.soldAt > SOLD_HOLD) goTo(s.i + 1, now);
       } else {
         if (s.nextAt && now >= s.nextAt) {
-          const team = P.win && s.leader === YOU ? P.win : !s.leader ? P.a : s.leader === P.a ? P.b : s.leader === P.b ? P.a : (s.lastAuto === P.a ? P.b : P.a);
+          const team = P.win && P.win !== YOU && s.leader === YOU ? P.win : !s.leader ? P.a : s.leader === P.a ? P.b : s.leader === P.b ? P.a : (s.lastAuto === P.a ? P.b : P.a);
           s = place(s, team, now);
           commit(s);
         } else if (s.leader && now >= s.deadline) {
@@ -116,7 +116,7 @@ export default function OnTheBlock() {
   const m = moneyBits(sim.price);
   const youLead = sim.leader === YOU;
   const nextBid = sim.leader ? sim.price + increment(sim.price) : sim.price;
-  const wonByYou = sold && youLead;
+  const wonByYou = sold && youLead && sim.youIn;
 
   const bid = () => {
     if (sold || youLead) return;
@@ -167,7 +167,7 @@ export default function OnTheBlock() {
               <span className="sw" style={{ background: lead ? lead.c : 'rgba(243,236,226,.2)' }} />
               <div className="lt">
                 <small>{sold ? 'Sold to' : sim.leader ? 'Leading' : 'Opening at base price'}</small>
-                <b>{lead ? lead.name : 'Waiting for the first bid'}{youLead ? ' (you)' : ''}</b>
+                <b>{lead ? lead.name : 'Waiting for the first bid'}{youLead && sim.youIn ? ' (you)' : ''}</b>
               </div>
               <span className="code3" style={lead ? { background: lead.c, color: lead.ink || '#fff' } : undefined}>{sim.leader || '—'}</span>
             </div>

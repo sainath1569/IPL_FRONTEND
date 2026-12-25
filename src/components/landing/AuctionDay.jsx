@@ -68,7 +68,7 @@ const SCREENS = [
         <div className="ui-top"><b>Organiser</b><span>Lot 02 · Marquee</span></div>
         <div className="ui-center">
           <span className="ui-stamp">SOLD</span>
-          <span className="ui-h">Rohit Sharma → Chennai Super Kings</span>
+          <span className="ui-h">Rohit Sharma → Mumbai Indians</span>
           <span className="ui-big-bid sm">₹16.30 Cr</span>
         </div>
         <div className="ui-end center"><span className="ui-btn">Undo sale</span><span className="ui-btn">Open next player</span></div>

@@ -9,7 +9,7 @@ import { api, fileUrl } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import { copyText, useFetch } from '../lib/useFetch.js';
 import { dateTime, money } from '../lib/format.js';
-import { downloadLots, downloadTeams, parseTeamRow } from '../lib/sheets.js';
+import { TEAM_GUIDE, downloadLots, downloadTeams, parseTeamRow } from '../lib/sheets.js';
 import TeamFormModal from '../components/TeamFormModal.jsx';
 import LotSheetImport from '../components/LotSheetImport.jsx';
 import SheetImport from '../components/SheetImport.jsx';
@@ -181,7 +181,8 @@ function TeamsTab({ a, teams, organiser, userId, onChanged }) {
         {proof && <img className="proof-img" src={fileUrl(proof.paymentProofFileId)} alt={`Payment screenshot from ${proof.name}`} />}
       </Modal>
       <SheetImport open={uploading} onClose={() => setUploading(false)} title="Upload teams from Excel"
-        intro={<>One team per row. Columns: <strong>Name</strong>, and optionally Short name (up to 4 letters), Colour (like #c8102e), Phone and Owner email. Rows with a Team ID, or the same name as an existing team, update that team; others are added as approved teams. Spent, Remaining and Status columns are ignored.</>}
+        intro={<>One team per row. A row with a Team ID, or the same name as a team already here, updates that team; other rows are added.</>}
+        guide={TEAM_GUIDE}
         onTemplate={() => downloadTeams(a.name, teams.length ? teams : [{ name: 'Chennai Kings', shortName: 'CK', color: '#c8102e', phone: '', ownerEmail: '' }])}
         parseRow={parseTeamRow}
         columns={[

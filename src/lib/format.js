@@ -55,3 +55,24 @@ export function onColor(hex = '#888888') {
 export const ROLES = ['Batter', 'Bowler', 'All-rounder', 'Wicketkeeper'];
 
 export const STATUS_LABEL = { draft: 'Draft', upcoming: 'Upcoming', live: 'Live', paused: 'Paused', completed: 'Completed' };
+
+const DEFAULT_INCREMENTS = [
+  { upto: 100, step: 5 },
+  { upto: 200, step: 10 },
+  { upto: 500, step: 20 },
+  { upto: null, step: 25 },
+];
+
+/** Step to add on top of `amount`; mirrors the server's stepFor. */
+export function stepFor(amount, increments) {
+  const list = increments?.length ? increments : DEFAULT_INCREMENTS;
+  for (const inc of list) if (inc.upto == null || amount < inc.upto) return inc.step;
+  return list[list.length - 1].step;
+}
+
+/** One step down from `amount`, never below `floor`. */
+export function stepDown(amount, floor, increments) {
+  let x = floor;
+  while (x + stepFor(x, increments) < amount) x += stepFor(x, increments);
+  return Math.max(floor, Math.min(x, amount));
+}

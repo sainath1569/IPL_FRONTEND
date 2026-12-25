@@ -10,7 +10,7 @@ import { Alert, Button, Modal } from './ui.jsx';
  * - onConfirm(values, rowNumbers) → { created?, updated?, matched?, skipped?: [{ index, reason }] } (index into values)
  * - onTemplate(): downloads a ready-to-fill file
  */
-export default function SheetImport({ open, onClose, title, intro, parseRow, columns, onConfirm, onTemplate, confirmLabel = (n) => `Import ${n} row${n === 1 ? '' : 's'}`, maxRows = 2000 }) {
+export default function SheetImport({ open, onClose, title, intro, guide, parseRow, columns, onConfirm, onTemplate, confirmLabel = (n) => `Import ${n} row${n === 1 ? '' : 's'}`, maxRows = 2000 }) {
   const input = useRef(null);
   const [rows, setRows] = useState(null);
   const [fileName, setFileName] = useState('');
@@ -83,11 +83,19 @@ export default function SheetImport({ open, onClose, title, intro, parseRow, col
               </ul>
             </div>
           )}
+          {result.photoFailed?.length > 0 && (
+            <div className="stack" style={{ gap: 6 }}>
+              <strong className="small">Photo links that could not be saved (the link is kept as it is)</strong>
+              <ul className="small muted" style={{ margin: 0, paddingLeft: 18 }}>
+                {result.photoFailed.slice(0, 30).map((s, i) => <li key={i}>Row {result.rowNumbers[s.index] ?? s.index + 2}: {s.reason.replace(/^photo not saved: /, '')}</li>)}
+              </ul>
+            </div>
+          )}
         </div>
       ) : (
         <div className="stack">
           {intro && <div className="help">{intro}</div>}
-          {onTemplate && <div><Button size="sm" variant="outline" onClick={onTemplate}><Download />Download a template</Button></div>}
+          {onTemplate && <div className="row wrap" style={{ gap: 10 }}><Button size="sm" variant="outline" onClick={onTemplate}><Download />Download a template</Button><span className="small muted">It has example rows and a “How to fill” sheet. Fill the first sheet and upload it here.</span></div>}
           <Alert>{error}</Alert>
           <div className={`dropzone ${over ? 'over' : ''}`} role="button" tabIndex={0}
             onClick={() => input.current?.click()}
@@ -100,6 +108,19 @@ export default function SheetImport({ open, onClose, title, intro, parseRow, col
             <span className="small">{fileName ? 'Choose another file to replace it' : '.xlsx, .xls or .csv'}</span>
           </div>
           <input ref={input} type="file" accept=".xlsx,.xls,.csv" hidden onChange={(e) => { readFile(e.target.files?.[0]); e.target.value = ''; }} />
+          {guide && (
+            <details className="sheet-guide" open={!rows && !fileName}>
+              <summary>What goes in each column</summary>
+              <table className="table">
+                <thead><tr><th>Column</th><th>Needed?</th><th>What to write</th><th>Example</th></tr></thead>
+                <tbody>
+                  {guide.map(([col, need, what, ex]) => (
+                    <tr key={col}><td><strong>{col}</strong></td><td className={`small ${need === 'Required' ? 'sheet-req' : 'muted'}`}>{need}</td><td className="small">{what}</td><td className="small muted">{ex}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </details>
+          )}
           {rows && (
             <>
               <div className="row wrap small">

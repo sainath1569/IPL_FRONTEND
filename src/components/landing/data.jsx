@@ -22,7 +22,7 @@ export const YOU = 'MI';
 // final = where the two automatic bidders stop. a / b = who fights for the player.
 export const BLOCK_PLAYERS = [
   { name: 'Virat Kohli', ini: 'VK', role: 'Batter', country: 'India', set: 'Marquee', lot: 1, base: 200, final: 2100, a: 'RCB', b: 'SRH', win: 'RCB' }, // Kohli always goes to RCB, even if the visitor bids
-  { name: 'Rohit Sharma', ini: 'RS', role: 'Batter', country: 'India', set: 'Marquee', lot: 2, base: 200, final: 1630, a: 'CSK', b: 'KKR' },
+  { name: 'Rohit Sharma', ini: 'RS', role: 'Batter', country: 'India', set: 'Marquee', lot: 2, base: 200, final: 1630, a: 'MI', b: 'CSK', win: 'MI' }, // Rohit always goes to Mumbai Indians
   { name: 'Jasprit Bumrah', ini: 'JB', role: 'Bowler', country: 'India', set: 'Marquee', lot: 3, base: 200, final: 1800, a: 'SRH', b: 'DC' },
   { name: 'Rishabh Pant', ini: 'RP', role: 'Wicketkeeper', country: 'India', set: 'Marquee', lot: 4, base: 200, final: 2700, a: 'LSG', b: 'GT' },
 ];

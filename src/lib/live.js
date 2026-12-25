@@ -214,6 +214,15 @@ export function useLiveAuction(auctionId) {
     undoResult: () => act('org:undoResult'),
     requeueUnsold: () => act('org:requeueUnsold'),
     end: () => act('org:end'),
+    setPrice: (amount) => act('org:setPrice', { amount }),
+    sellTo: (teamId) => act('org:sellTo', { teamId }),
+    teamDone: () => act('team:done'),
+    call: (teamId) => act('org:call', { teamId }),
+    cancelCall: () => act('org:cancelCall'),
+    editSale: (lotId, teamId, amount) => act('org:editSale', { lotId, teamId, amount }),
+    skip: () => act('org:skip'),
+    adjustPurse: (teamId, amount, note) => act('org:adjustPurse', { teamId, amount, note }),
+    message: (text) => act('org:message', { text }),
     resync: join,
   }), [act, join]);
 
@@ -236,8 +245,15 @@ export function useLiveAuction(auctionId) {
     const approvedTeams = teams.filter((t) => t.status === 'approved');
     const ctx = { auction, live, lot: currentLot, minBase };
     const eligibility = new Map(approvedTeams.map((t) => [t.id, checkEligibility(t, ctx)]));
+    // In-room mode: the organiser sells at the price on screen, so check every team against that price.
+    const isRoom = auction?.mode === 'room';
+    const price = currentLot ? (live?.bid?.amount ?? currentLot.basePrice) : null;
+    const priceCtx = { ...ctx, live: live ? { ...live, nextBid: price, bid: live.bid ? { ...live.bid, teamId: null } : null } : live };
+    const roomEligibility = new Map(approvedTeams.map((t) => [t.id, checkEligibility(t, priceCtx)]));
 
-    const pending = lots.filter((l) => l.status === 'pending');
+    // Same order the server opens players in: round, then set, then position.
+    const pending = lots.filter((l) => l.status === 'pending')
+      .sort((x, y) => (x.round || 1) - (y.round || 1) || (x.setIndex || 0) - (y.setIndex || 0) || (x.order || 0) - (y.order || 0));
     const sold = lots.filter((l) => l.status === 'sold');
     const unsold = lots.filter((l) => l.status === 'unsold');
     const recentResults = lots
@@ -258,7 +274,7 @@ export function useLiveAuction(auctionId) {
       : null;
 
     return {
-      teamById, currentLot, leadingTeam, minBase, myRole, myTeam, approvedTeams, eligibility,
+      teamById, currentLot, leadingTeam, minBase, isRoom, price, roomEligibility, myRole, myTeam, approvedTeams, eligibility,
       myEligibility: myTeam && myTeam.status === 'approved' ? checkEligibility(myTeam, ctx) : null,
       pending, sold, unsold, recentResults, nextLot, lotIndex, squadOf, lastResultLot, lastResult,
       onlineTeamIds: new Set(state.online.teamIds || []),
@@ -278,4 +294,14 @@ export function useServerNow(offset, active, interval = 200) {
     return () => clearInterval(id);
   }, [offset, active, interval]);
   return now;
+}
+
+export const CALL_STAGES = ['Going once', 'Going twice', 'Sold'];
+
+/** In-room call, stepped by the auctioneer: stage 0 = going once, 1 = going twice. No timer. */
+export function useCall(live) {
+  const st = live?.call?.stage;
+  if (!st) return null;
+  const stage = Math.min(1, st - 1);
+  return { stage, label: CALL_STAGES[stage], done: false };
 }

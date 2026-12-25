@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
-import { Plus, Gavel, Users2 } from 'lucide-react';
+import { HelpCircle, Plus, Gavel, Users2 } from 'lucide-react';
+import WelcomeIntro from '../components/WelcomeIntro.jsx';
 import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import { useFetch } from '../lib/useFetch.js';
@@ -31,13 +33,17 @@ function Section({ title, items, loading, context, empty }) {
 export default function Dashboard() {
   const { user } = useAuth();
   const { data, error, loading, reload } = useFetch((signal) => api.get('/auctions/mine', { signal }), []);
+  // Sign-up leaves a note; the first dashboard visit shows the intro once.
+  const [intro, setIntro] = useState(() => { try { return localStorage.getItem('intro.new') === '1'; } catch { return false; } });
+  const closeIntro = () => { setIntro(false); try { localStorage.removeItem('intro.new'); } catch { /* private mode */ } };
 
   return (
     <div className="container page">
+      <WelcomeIntro open={intro} onClose={closeIntro} name={localStorage.getItem('intro.new') === '1' ? user?.name?.split(' ')[0] : ''} />
       <div className="page-head">
         <div>
           <h1 className="display" style={{ fontSize: 40, textTransform: 'none' }}>Hi, {user?.name?.split(' ')[0]}</h1>
-          <p className="muted">Your auctions and the teams you play in.</p>
+          <p className="muted">Your auctions and the teams you play in. <button type="button" className="link-btn" onClick={() => setIntro(true)}><HelpCircle size={14} /> How it works</button></p>
         </div>
         <Link to="/auctions/new" className="btn btn-primary btn-lg"><Plus />Create auction</Link>
       </div>

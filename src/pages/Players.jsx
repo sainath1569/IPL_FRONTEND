@@ -6,7 +6,7 @@ import { money } from '../lib/format.js';
 import PlayerFilters, { Pager, useCountries, usePlayerQuery } from '../components/PlayerFilters.jsx';
 import PlayerFormModal from '../components/PlayerFormModal.jsx';
 import SheetImport from '../components/SheetImport.jsx';
-import { downloadPlayers, downloadPlayerTemplate, fetchAllPlayers, parsePlayerRow } from '../lib/sheets.js';
+import { downloadPlayers, downloadPlayerTemplate, PLAYER_GUIDE, fetchAllPlayers, parsePlayerRow } from '../lib/sheets.js';
 import { Alert, Button, EmptyState, PlayerPhoto, notify, useConfirm } from '../components/ui.jsx';
 
 const SCOPES = [
@@ -121,7 +121,8 @@ function PlayerTable({ scope }) {
         onClose={() => setEditing(null)}
         onSaved={(p, created) => { setEditing(null); notify.success(created ? `${p.name} added` : 'Player saved'); list.reload(); }} />
       <SheetImport open={importing} onClose={() => setImporting(false)} title="Upload players from Excel"
-        intro={<>One player per row. Needed columns: <strong>Name</strong>, <strong>Role</strong> (Batter, Bowler, All-rounder, Wicketkeeper) and <strong>Base price (L)</strong> in lakhs ("2 Cr" also works). Country, Overseas, Capped, Age, Image URL and Previous teams are optional. To edit players in bulk, download Excel, change it, and upload it again: rows keep their ID and update the same player. IPL library rows are copied into My players.</>}
+        intro={<>One player per row. To edit many players at once, download Excel, change it and upload it back: rows keep their ID and update the same player.</>}
+        guide={PLAYER_GUIDE}
         onTemplate={downloadPlayerTemplate}
         parseRow={parsePlayerRow}
         columns={[

@@ -6,6 +6,59 @@ import { downloadWorkbook, parseBool, parseLakhs, parseList, parseRole, pick } f
 const slug = (s) => String(s || 'auction').trim().replace(/\s+/g, '-').toLowerCase();
 const num = (v) => (v === undefined || v === '' ? undefined : Number(v));
 
+/*
+ * Column guides: shown in the upload window and written into every template as a "How to fill" sheet,
+ * so the same instructions travel with the file. [column, 'Required' | 'Optional', what to write, example]
+ */
+const MONEY_HELP = 'Lakhs as a plain number, or crores with "Cr". 20 = ₹20 L, 150 = ₹1.5 Cr, "2 Cr" = ₹2 Cr';
+const ROLE_HELP = 'One of: Batter, Bowler, All-rounder, Wicketkeeper (WK and AR also work)';
+const YES_NO = 'Yes or No';
+
+export const PLAYER_GUIDE = [
+  ['Name', 'Required', 'Player\'s full name', 'Virat Kohli'],
+  ['Role', 'Required', ROLE_HELP, 'Batter'],
+  ['Base price (L)', 'Required', MONEY_HELP, '200'],
+  ['Country', 'Optional', 'Blank means India', 'India'],
+  ['Overseas', 'Optional', `${YES_NO}. Blank: Yes for any country other than India`, 'No'],
+  ['Capped', 'Optional', `${YES_NO}: has the player played for their country? Blank means No`, 'Yes'],
+  ['Age', 'Optional', 'A number', '36'],
+  ['Image URL', 'Optional', 'A direct link to the photo (right-click a photo → Copy image address). It is saved into the app, so it keeps working. Blank keeps the current photo', 'https://…/kohli.png'],
+  ['Previous teams', 'Optional', 'Short names separated by commas', 'RCB, DC'],
+  ['ID', 'Leave as is', 'Filled in when you download players. Keep it to update the same player; leave blank for new players', ''],
+];
+
+export const LOT_GUIDE = [
+  ['Name', 'Required', 'Player\'s full name. Players already in the app are matched by name + country', 'Virat Kohli'],
+  ['Role', 'Required for new players', ROLE_HELP, 'Batter'],
+  ['Base price (L)', 'Optional', `${MONEY_HELP}. Blank uses the player's own base price`, '200'],
+  ['Set', 'Optional', 'Players come up set by set, in the order sets first appear in the sheet. Blank means Main', 'Marquee'],
+  ['Order', 'Optional', 'Position inside the set (1, 2, 3…). Blank keeps the sheet order', '1'],
+  ['Country', 'Optional', 'Blank means India', 'India'],
+  ['Overseas', 'Optional', `${YES_NO}. Blank: Yes for any country other than India`, 'No'],
+  ['Capped', 'Optional', `${YES_NO}. Shown on the projector as Capped / Uncapped`, 'Yes'],
+  ['Age', 'Optional', 'A number', '36'],
+  ['Image URL', 'Optional', 'A direct link to the photo, for players new to the app. It is saved into the app. To change a photo later, edit the player in Players', 'https://…/kohli.png'],
+  ['Player ID', 'Leave as is', 'Filled in when you download the auction\'s players. Keep it to match the player exactly', ''],
+];
+
+export const TEAM_GUIDE = [
+  ['Name', 'Required', 'Team name', 'Chennai Super Kings'],
+  ['Short name', 'Optional', 'Up to 4 letters, shown on cards and buttons. Blank: made from the name', 'CSK'],
+  ['Colour', 'Optional', 'Hex colour code', '#F9CD05'],
+  ['Phone', 'Optional', 'Contact number', '98765 43210'],
+  ['Owner email', 'Optional', 'The owner signs in with this email to bid from their phone (online mode)', 'owner@example.com'],
+  ['Team ID', 'Leave as is', 'Filled in when you download teams. Keep it to update the same team', ''],
+  ['Status, Spent, Remaining, Players, Overseas', 'Ignored', 'Only in downloads, for your reference. Changes here are not uploaded', ''],
+];
+
+const GUIDE_COLUMNS = [
+  { header: 'Column', value: (r) => r[0], width: 26 },
+  { header: 'Needed?', value: (r) => r[1], width: 22 },
+  { header: 'What to write', value: (r) => r[2], width: 80 },
+  { header: 'Example', value: (r) => r[3], width: 22 },
+];
+const guideSheet = (guide) => ({ name: 'How to fill', columns: GUIDE_COLUMNS, rows: guide });
+
 /** Load every page of /players for a query string (scope/filters). */
 export async function fetchAllPlayers(query = 'scope=all') {
   const params = new URLSearchParams(query);
@@ -41,10 +94,12 @@ export function downloadPlayers(players, filename = 'players.xlsx') {
 export const downloadPlayerTemplate = () => downloadWorkbook('players-template.xlsx', [{
   name: 'Players', columns: PLAYER_COLUMNS,
   rows: [
-    { name: 'Rohan Kumar', role: 'Batter', country: 'India', overseas: false, capped: false, age: 22, basePrice: 20 },
-    { name: 'Sam Carter', role: 'Bowler', country: 'England', overseas: true, capped: true, age: 29, basePrice: 150, previousTeams: ['RCB', 'PBKS'] },
+    { name: 'Virat Kohli', role: 'Batter', country: 'India', overseas: false, capped: true, age: 36, basePrice: 200, previousTeams: ['RCB'] },
+    { name: 'Jasprit Bumrah', role: 'Bowler', country: 'India', overseas: false, capped: true, age: 31, basePrice: 200, previousTeams: ['MI'] },
+    { name: 'Rashid Khan', role: 'All-rounder', country: 'Afghanistan', overseas: true, capped: true, age: 26, basePrice: 150 },
+    { name: 'Rohan Kumar', role: 'Wicketkeeper', country: 'India', overseas: false, capped: false, age: 21, basePrice: 20 },
   ],
-}]);
+}, guideSheet(PLAYER_GUIDE)]);
 
 /** Excel row → { value: PlayerInput & {id?}, errors: string[] } */
 export function parsePlayerRow(row) {
@@ -62,6 +117,7 @@ export function parsePlayerRow(row) {
   if (base === undefined) errors.push('Base price is missing');
   else if (!(base > 0)) errors.push('Base price must be a number of lakhs, e.g. 20 or "2 Cr"');
   if (ageRaw !== undefined && !(ageRaw >= 10 && ageRaw <= 60)) errors.push('Age must be between 10 and 60');
+  if (imageUrl && !/^https?:\/\//i.test(imageUrl) && !/^\/api\/files\//i.test(imageUrl)) errors.push('Image URL must start with https://');
   const id = String(pick(row, 'id', 'playerid') ?? '').trim();
   return {
     errors,
@@ -72,7 +128,8 @@ export function parsePlayerRow(row) {
       capped: parseBool(pick(row, 'capped', 'category')) ?? false,
       age: ageRaw !== undefined && ageRaw >= 10 && ageRaw <= 60 ? Math.round(ageRaw) : null,
       basePrice: base > 0 ? base : 0,
-      imageUrl: /^https?:\/\//i.test(imageUrl) ? imageUrl : null,
+      // blank leaves the photo as it is; saved photos (/api/files/…) and https links are kept
+      imageUrl: /^https?:\/\//i.test(imageUrl) || /^\/api\/files\/[a-f0-9]{24}$/i.test(imageUrl) ? imageUrl : undefined,
       previousTeams: parseList(pick(row, 'previousteams', 'previousiplteams', 'teams')),
     },
   };
@@ -85,10 +142,23 @@ export const LOT_COLUMNS = [
   { header: 'Role', key: 'role', width: 14 },
   { header: 'Country', key: 'country', width: 16 },
   { header: 'Overseas', key: 'overseas', width: 10 },
+  { header: 'Capped', key: 'capped', width: 10 },
+  { header: 'Age', key: 'age', width: 8 },
+  { header: 'Image URL', key: 'imageUrl', width: 40 },
   { header: 'Set', key: 'set', width: 16 },
   { header: 'Order', key: 'order', width: 8 },
   { header: 'Base price (L)', key: 'basePrice', width: 14 },
 ];
+
+export const downloadLotTemplate = () => downloadWorkbook('auction-players-template.xlsx', [{
+  name: 'Players', columns: LOT_COLUMNS,
+  rows: [
+    { name: 'Virat Kohli', role: 'Batter', country: 'India', overseas: false, capped: true, age: 36, set: 'Marquee', order: 1, basePrice: 200 },
+    { name: 'Jasprit Bumrah', role: 'Bowler', country: 'India', overseas: false, capped: true, age: 31, set: 'Marquee', order: 2, basePrice: 200 },
+    { name: 'Rashid Khan', role: 'All-rounder', country: 'Afghanistan', overseas: true, capped: true, age: 26, set: 'Overseas', order: 1, basePrice: 150 },
+    { name: 'Rohan Kumar', role: 'Wicketkeeper', country: 'India', overseas: false, capped: false, age: 21, set: 'Uncapped', order: 1, basePrice: 20 },
+  ],
+}, guideSheet(LOT_GUIDE)]);
 
 /** entries: [{ playerId, name, role, country, overseas, set, basePrice }] in auction order. */
 export function downloadLots(auctionName, entries) {
@@ -115,6 +185,9 @@ export function parseLotRow(row) {
     value: {
       playerId: playerId || null, name, role, country,
       overseas: parseBool(pick(row, 'overseas')),
+      capped: parseBool(pick(row, 'capped', 'category')),
+      imageUrl: (() => { const u = String(pick(row, 'imageurl', 'image', 'photo') ?? '').trim(); return /^https?:\/\//i.test(u) ? u : undefined; })(),
+      age: (() => { const n = num(pick(row, 'age')); return n >= 10 && n <= 60 ? Math.round(n) : undefined; })(),
       set: String(pick(row, 'set') ?? 'Main').trim() || 'Main',
       order: orderRaw, basePrice: base > 0 ? base : undefined, row: row.__row,
     },
@@ -150,18 +223,20 @@ export async function resolveLotRows(rows) {
     toCreate.push(i);
   });
   let created = 0;
+  const photoFailed = [];
   if (toCreate.length) {
     const res = await api.post('/players/bulk', {
       players: toCreate.map((i) => {
         const r = rows[i];
-        return { name: r.name, role: r.role, country: r.country || 'India', overseas: r.overseas ?? (r.country || 'India').toLowerCase() !== 'india', capped: false, basePrice: r.basePrice || 20, previousTeams: [] };
+        return { name: r.name, role: r.role, country: r.country || 'India', overseas: r.overseas ?? (r.country || 'India').toLowerCase() !== 'india', capped: r.capped ?? false, age: r.age ?? null, imageUrl: r.imageUrl ?? null, basePrice: r.basePrice || 20, previousTeams: [] };
       }),
     });
+    for (const f of res.photoFailed || []) photoFailed.push({ index: toCreate[f.index], reason: `photo not saved: ${f.reason}` });
     toCreate.forEach((rowIdx, j) => {
       const id = res.ids?.[j];
       if (!id) { skipped.push({ index: rowIdx, reason: res.skipped?.find((s) => s.index === j)?.reason || 'Could not create player' }); return; }
       const r = rows[rowIdx];
-      resolved[rowIdx] = { id, name: r.name, role: r.role, country: r.country || 'India', overseas: r.overseas ?? (r.country || 'India').toLowerCase() !== 'india', imageUrl: null, basePrice: r.basePrice || 20 };
+      resolved[rowIdx] = { id, name: r.name, role: r.role, country: r.country || 'India', overseas: r.overseas ?? (r.country || 'India').toLowerCase() !== 'india', capped: r.capped ?? false, age: r.age ?? null, imageUrl: null, basePrice: r.basePrice || 20 };
       created++;
     });
   }
@@ -188,7 +263,7 @@ export async function resolveLotRows(rows) {
       });
     }
   }
-  return { entries, created, matched, skipped };
+  return { entries, created, matched, skipped, photoFailed };
 }
 
 /** Saves entries as the auction's lots (PUT replaces the list). */
@@ -215,7 +290,7 @@ export const TEAM_COLUMNS = [
 ];
 
 export const downloadTeams = (auctionName, teams) =>
-  downloadWorkbook(`${slug(auctionName)}-teams.xlsx`, [{ name: 'Teams', columns: TEAM_COLUMNS, rows: teams }]);
+  downloadWorkbook(`${slug(auctionName)}-teams.xlsx`, [{ name: 'Teams', columns: TEAM_COLUMNS, rows: teams }, guideSheet(TEAM_GUIDE)]);
 
 export function parseTeamRow(row) {
   const errors = [];

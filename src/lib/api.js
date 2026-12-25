@@ -57,4 +57,6 @@ export const api = {
   del: (p, o) => request('DELETE', p, undefined, o),
 };
 
+/** Server-stored pictures come as /api/files/<id>; give them the server's host when the app runs elsewhere. */
+export const mediaUrl = (src) => (src && src.startsWith('/api/') ? `${SERVER_URL}${src}` : src || null);
 export const fileUrl = (fileId) => (fileId ? `${SERVER_URL}/api/files/${fileId}` : null);

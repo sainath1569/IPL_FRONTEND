@@ -26,15 +26,17 @@ export function BidFeed({ room }) {
   );
 }
 
-export function ResultsFeed({ room, limit = 30 }) {
+export function ResultsFeed({ room, limit = 30, onEditSale }) {
   const { recentResults, teamById } = room;
   if (!recentResults.length) return <p className="lv-feed-empty">Sold and unsold players appear here.</p>;
   return (
-    <ol className="lv-feed">
+    <ol className={`lv-feed ${onEditSale ? 'is-editable' : ''}`}>
+      {onEditSale && <li className="lv-feed-hint">Tap a sale to fix the team or price</li>}
       {recentResults.slice(0, limit).map((l) => {
         const t = l.soldTo ? teamById.get(l.soldTo) : null;
+        const edit = onEditSale && l.status === 'sold';
         return (
-          <li key={l.id}>
+          <li key={l.id} {...(edit ? { role: 'button', tabIndex: 0, title: 'Fix this sale', onClick: () => onEditSale(l), onKeyDown: (e) => e.key === 'Enter' && onEditSale(l) } : {})}>
             <PlayerPhoto src={l.imageUrl} name={l.name} size={28} />
             <span className="grow truncate">{l.name}{t && <span className="muted small"> → {t.shortName || t.name}</span>}</span>
             {l.status === 'sold' ? <span className="num green">{money(l.soldPrice)}</span> : <span className="lv-unsold-tag">Unsold</span>}

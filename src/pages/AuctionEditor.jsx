@@ -1,7 +1,7 @@
 import { usePaymentsEnabled } from '../lib/appConfig.js';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
-import { ArrowDown, ArrowLeft, ArrowUp, Check, Download, ListPlus, Lock, Plus, Trash2, Upload, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, Check, Download, ListPlus, Lock, MonitorPlay, Plus, Smartphone, Trash2, Upload, X } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { crToLakhs, lakhsToCr, money } from '../lib/format.js';
 import { downloadLots } from '../lib/sheets.js';
@@ -18,7 +18,7 @@ const STEPS = [
 ];
 export const SET_PRESETS = ['Marquee', 'Batters', 'Bowlers', 'All-rounders', 'Wicketkeepers', 'Uncapped'];
 const DEFAULT_RULES = {
-  purse: 1000, squadMin: 11, squadMax: 18, overseasMax: 4, bidTimerSec: 20, autoSell: false, enforceReserve: true,
+  mode: 'online', purse: 1000, squadMin: 11, squadMax: 18, overseasMax: 4, bidTimerSec: 20, autoSell: true, autoRequeue: false, enforceReserve: true,
   increments: [{ upto: 100, step: 5 }, { upto: 200, step: 10 }, { upto: 500, step: 20 }, { upto: null, step: 25 }],
 };
 
@@ -30,7 +30,7 @@ function toLocalInput(iso) {
 }
 const rupees = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 const locked = (status) => status === 'live' || status === 'paused' || status === 'completed';
-export const lotToEntry = (l) => ({ playerId: l.playerId, name: l.name, role: l.role, country: l.country, overseas: l.overseas, capped: l.capped, imageUrl: l.imageUrl, basePrice: l.basePrice, set: l.set || 'Main' });
+export const lotToEntry = (l) => ({ playerId: l.playerId, name: l.name, role: l.role, country: l.country, overseas: l.overseas, capped: l.capped, age: l.age ?? null, imageUrl: l.imageUrl, basePrice: l.basePrice, set: l.set || 'Main' });
 
 /* ------------------------------------------------------------------ */
 function DetailsStep({ value, onChange, errors }) {
@@ -66,14 +66,29 @@ function RulesStep({ rules, onChange, errors, readOnly }) {
       {readOnly && <Alert kind="warn">This auction has started, so the rules can no longer change.</Alert>}
       <fieldset disabled={readOnly} style={{ border: 0, padding: 0, margin: 0 }} className="stack-lg">
         <div className="card">
+          <div className="card-head"><h2>How will you run it?</h2></div>
+          <div className="card-pad mode-pick" role="radiogroup" aria-label="Auction mode">
+            {[
+              ['online', Smartphone, 'Online', 'Teams bid from their own phones. A bid timer runs each player and sells to the highest bidder.'],
+              ['room', MonitorPlay, 'In-room', 'Everyone is in one room. You call the price, tap the team and sell; the projector shows it. No phones, no timer.'],
+            ].map(([m, Icon, title, text]) => (
+              <button key={m} type="button" role="radio" aria-checked={rules.mode === m} className={`mode-card ${rules.mode === m ? 'is-on' : ''}`} onClick={() => set('mode', m)}>
+                <Icon /><span><strong>{title}</strong><small>{text}</small></span>
+                {rules.mode === m && <Check className="mode-check" />}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="card">
           <div className="card-head"><h2>Purse and squads</h2></div>
           <div className="card-pad form-grid">
             <Field label="Purse per team (crore)" error={errors.purse} hint={Number(rules.purseCr) > 0 ? `Every team starts with ${money(crToLakhs(rules.purseCr))}.` : 'For example 10 for ₹10 Cr.'}>
               {(id) => <div className="input-suffix"><input id={id} type="number" min="0.1" step="0.05" inputMode="decimal" className="input" value={rules.purseCr} onChange={(e) => set('purseCr', e.target.value)} /><span className="suffix">Cr</span></div>}
             </Field>
             <Field label="Overseas players per squad" hint="The most overseas players one team can buy." error={errors.overseasMax}>{(id) => <input id={id} type="number" min="0" inputMode="numeric" className="input" value={rules.overseasMax} onChange={(e) => set('overseasMax', e.target.value)} />}</Field>
-            <Field label="Minimum squad size" hint="Each team should buy at least this many." error={errors.squadMin}>{(id) => <input id={id} type="number" min="1" inputMode="numeric" className="input" value={rules.squadMin} onChange={(e) => set('squadMin', e.target.value)} />}</Field>
-            <Field label="Maximum squad size" hint="Bids stop once a team has this many." error={errors.squadMax}>{(id) => <input id={id} type="number" min="1" inputMode="numeric" className="input" value={rules.squadMax} onChange={(e) => set('squadMax', e.target.value)} />}</Field>
+            <Field label="Minimum squad size" hint="A team can’t finish (We’re done) with fewer players than this." error={errors.squadMin}>{(id) => <input id={id} type="number" min="1" inputMode="numeric" className="input" value={rules.squadMin} onChange={(e) => set('squadMin', e.target.value)} />}</Field>
+            <Field label="Maximum squad size" hint="A team that reaches this many can’t buy more. The other teams carry on." error={errors.squadMax}>{(id) => <input id={id} type="number" min="1" inputMode="numeric" className="input" value={rules.squadMax} onChange={(e) => set('squadMax', e.target.value)} />}</Field>
           </div>
         </div>
 
@@ -117,16 +132,24 @@ function RulesStep({ rules, onChange, errors, readOnly }) {
         </div>
 
         <div className="card">
-          <div className="card-head"><h2>Timer and safeguards</h2></div>
+          <div className="card-head"><h2>{rules.mode === 'room' ? 'Safeguards' : 'Timer and safeguards'}</h2></div>
           <div className="card-pad">
+            {rules.mode === 'room' ? (
+              <p className="help" style={{ marginTop: 0 }}>In-room auctions have no timer: you call “Going once, going twice” and sell when the room goes quiet.</p>
+            ) : <>
             <div className="rule-switch">
               <div>
                 <strong>Bid timer</strong>
                 <p className="help">Seconds teams get to answer each bid. Every new bid restarts the clock. Use 0 to turn the timer off and call it yourself.</p>
               </div>
-              <div className="input-suffix" style={{ width: 120, flex: 'none' }}>
-                <input className="input" type="number" min="0" max="300" inputMode="numeric" aria-label="Bid timer in seconds" value={rules.bidTimerSec} onChange={(e) => set('bidTimerSec', e.target.value)} />
-                <span className="suffix">sec</span>
+              <div className="row wrap" style={{ gap: 6, flex: 'none', justifyContent: 'flex-end' }}>
+                {[10, 15, 30, 60].map((n) => (
+                  <Button key={n} type="button" size="sm" variant={Number(rules.bidTimerSec) === n ? 'primary' : 'outline'} onClick={() => set('bidTimerSec', n)}>{n === 60 ? '1 min' : `${n}s`}</Button>
+                ))}
+                <div className="input-suffix" style={{ width: 110 }}>
+                  <input className="input" type="number" min="0" max="300" inputMode="numeric" aria-label="Bid timer in seconds" value={rules.bidTimerSec} onChange={(e) => set('bidTimerSec', e.target.value)} />
+                  <span className="suffix">sec</span>
+                </div>
               </div>
             </div>
             {errors.bidTimerSec && <div className="field-error" style={{ marginTop: -6, marginBottom: 8 }}>{errors.bidTimerSec}</div>}
@@ -137,6 +160,14 @@ function RulesStep({ rules, onChange, errors, readOnly }) {
               </div>
               <Switch checked={rules.autoSell} onChange={(v) => set('autoSell', v)} disabled={readOnly || Number(rules.bidTimerSec) === 0} />
             </div>
+            <div className="rule-switch">
+              <div>
+                <strong>Bring unsold players back automatically</strong>
+                <p className="help">On: when the list runs out, unsold players come up again by themselves. Off: you bring them back with a button.</p>
+              </div>
+              <Switch checked={!!rules.autoRequeue} onChange={(v) => set('autoRequeue', v)} disabled={readOnly} />
+            </div>
+            </>}
             <div className="rule-switch">
               <div>
                 <strong>Keep money for a full squad</strong>
@@ -433,7 +464,7 @@ export default function AuctionEditor() {
         if (a.myRole && a.myRole !== 'organiser') { navigate(`/auctions/${id}`, { replace: true }); return; }
         setAuction(a);
         setDetails({ name: a.name || '', description: a.description || '', scheduledAt: toLocalInput(a.scheduledAt), venue: a.venue || '', contactPhone: a.contactPhone || '', maxTeams: a.maxTeams || 8 });
-        const r = { ...DEFAULT_RULES, ...(a.rules || {}) };
+        const r = { ...DEFAULT_RULES, ...(a.rules || {}), mode: a.mode || 'online' };
         setRules({ ...r, purseCr: lakhsToCr(r.purse) });
         setPayment({ entryFee: a.entryFee || 0, prize: a.prize || 0, paymentQrFileId: a.paymentQrFileId || null, bannerFileId: a.bannerFileId || null });
         setSelected(items.filter((l) => l.playerId).map(lotToEntry));
@@ -481,7 +512,10 @@ export default function AuctionEditor() {
 
   const rulesBody = () => ({
     purse: crToLakhs(rules.purseCr), squadMin: Number(rules.squadMin), squadMax: Number(rules.squadMax), overseasMax: Number(rules.overseasMax),
-    bidTimerSec: Number(rules.bidTimerSec), autoSell: Number(rules.bidTimerSec) > 0 && !!rules.autoSell, enforceReserve: !!rules.enforceReserve,
+    ...(rules.mode === 'room'
+      ? { bidTimerSec: 0, autoSell: false, autoRequeue: false }
+      : { bidTimerSec: Number(rules.bidTimerSec), autoSell: Number(rules.bidTimerSec) > 0 && !!rules.autoSell, autoRequeue: !!rules.autoRequeue }),
+    enforceReserve: !!rules.enforceReserve,
     increments: rules.increments.map((r, i, a) => ({ upto: i === a.length - 1 ? null : Number(r.upto), step: Number(r.step) })),
   });
 
@@ -493,7 +527,7 @@ export default function AuctionEditor() {
       setErrors(e);
       if (Object.keys(e).length) return null;
       const body = { name: details.name.trim(), description: details.description.trim(), venue: details.venue.trim(), contactPhone: details.contactPhone.trim(), scheduledAt: new Date(details.scheduledAt).toISOString(), maxTeams: Number(details.maxTeams) };
-      const { auction: a } = auction ? await api.patch(`/auctions/${auction.id}`, body) : await api.post('/auctions', { ...body, rules: rulesBody() });
+      const { auction: a } = auction ? await api.patch(`/auctions/${auction.id}`, body) : await api.post('/auctions', { ...body, mode: rules.mode, rules: rulesBody() });
       setAuction(a);
       return a.id;
     }
@@ -502,7 +536,7 @@ export default function AuctionEditor() {
       const e = validateRules();
       setErrors(e);
       if (Object.keys(e).length) return null;
-      const { auction: a } = await api.patch(`/auctions/${auction.id}`, { rules: rulesBody() });
+      const { auction: a } = await api.patch(`/auctions/${auction.id}`, { rules: rulesBody(), mode: rules.mode });
       setAuction(a);
       return a.id;
     }

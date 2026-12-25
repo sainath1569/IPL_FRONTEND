@@ -29,6 +29,7 @@ export default function SignUp() {
     setError('');
     try {
       await signup(form.name.trim(), form.email.trim(), form.password);
+      try { localStorage.setItem('intro.new', '1'); } catch { /* private mode */ }
       navigate(next, { replace: true });
     } catch (err) {
       if (err.code === 'EMAIL_TAKEN' || err.status === 409) setErrors({ email: 'An account with this email already exists. Sign in instead.' });
