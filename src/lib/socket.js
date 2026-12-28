@@ -1,5 +1,6 @@
 import { io } from 'socket.io-client';
 import { SERVER_URL, getToken } from './api.js';
+import { trackLive } from './analytics.js';
 
 // One socket per browser tab, shared by every auction room the tab opens.
 let socket = null;
@@ -32,6 +33,7 @@ export function emitAck(event, payload, timeoutMs = 8000) {
     s.timeout(timeoutMs).emit(event, payload, (err, res) => {
       if (err) return reject({ code: 'TIMEOUT', message: 'The server did not answer in time. Check your connection.' });
       if (!res?.ok) return reject(res?.error || { code: 'FAILED', message: 'Action failed.' });
+      trackLive(event, payload);
       resolve(res);
     });
   });

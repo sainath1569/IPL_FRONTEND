@@ -1,3 +1,5 @@
+import { trackApi } from './analytics.js';
+
 // One place that knows where the server is. Empty VITE_API_URL = same origin (dev proxy or server serving the app).
 export const SERVER_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 
@@ -46,6 +48,7 @@ export async function request(method, path, body, { signal } = {}) {
     const err = data?.error || {};
     throw new ApiError(res.status, err.code || 'HTTP_' + res.status, err.message || 'Something went wrong. Please try again.', err.details);
   }
+  trackApi(method, path, data);
   return data;
 }
 

@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { Navigate, useLocation } from 'react-router';
 import { api, getToken, setToken, setUnauthorizedHandler } from './api.js';
 import { resetSocket } from './socket.js';
+import { forgetUser, identifyUser } from './analytics.js';
 import { Spinner } from '../components/ui.jsx';
 
 const AuthContext = createContext(null);
@@ -14,6 +15,7 @@ export function AuthProvider({ children }) {
     setToken(null);
     setUser(null);
     resetSocket();
+    forgetUser();
   }, []);
 
   useEffect(() => {
@@ -25,6 +27,8 @@ export function AuthProvider({ children }) {
       .catch((err) => { if (err?.status === 401) signout(); })
       .finally(() => setReady(true));
   }, [signout]);
+
+  useEffect(() => { if (user) identifyUser(user); }, [user]);
 
   const accept = useCallback(({ token, user }) => {
     setToken(token);
