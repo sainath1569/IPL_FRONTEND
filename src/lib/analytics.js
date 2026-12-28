@@ -21,7 +21,7 @@ const client = enabled
       api_host: HOST,
       defaults: '2025-05-24', // page views on every route change
       person_profiles: 'identified_only',
-      disable_session_recording: true,
+      session_recording: { maskAllInputs: true }, // records screens; whatever people type stays hidden
       before_send: (event) => (event ? scrub(event) : event),
     });
     return posthog;
