@@ -270,6 +270,8 @@
 /* Page glow: the brand light sits behind the header of every app page. */
 .shell > main { position: relative; isolation: isolate; }
 .shell > main > .ambient { z-index: -1; }
+/* main is its own layer under the sticky nav; lift it while a popup is open so the nav cannot cover the popup */
+.shell > main:has(.modal-backdrop) { z-index: 60; }
 
 /* ============ Status badges (semantic, palette-safe) ============ */
 .badge-neutral { background: rgba(243, 236, 226, 0.07); color: var(--text-2); }
