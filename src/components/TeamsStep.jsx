@@ -1,32 +1,19 @@
 import { useState } from 'react';
 import { Check, Plus, X } from 'lucide-react';
 import { api } from '../lib/api.js';
+import { IPL_TEAMS } from '../lib/iplTeams.js';
 import TeamFormModal from './TeamFormModal.jsx';
 import { Alert, Button, TeamMark } from './ui.jsx';
 
-/** The ten IPL franchises, ticked by default in a new auction. Logos ship with the app (src/assets/teams). */
-export const IPL_TEAMS = [
-  { name: 'Chennai Super Kings', shortName: 'CSK', color: '#f9cd05' },
-  { name: 'Mumbai Indians', shortName: 'MI', color: '#004ba0' },
-  { name: 'Royal Challengers Bengaluru', shortName: 'RCB', color: '#d1171b' },
-  { name: 'Kolkata Knight Riders', shortName: 'KKR', color: '#3a225d' },
-  { name: 'Sunrisers Hyderabad', shortName: 'SRH', color: '#f26522' },
-  { name: 'Delhi Capitals', shortName: 'DC', color: '#17479e' },
-  { name: 'Rajasthan Royals', shortName: 'RR', color: '#ea1a85' },
-  { name: 'Punjab Kings', shortName: 'PBKS', color: '#dd1f2d' },
-  { name: 'Gujarat Titans', shortName: 'GT', color: '#1b2133' },
-  { name: 'Lucknow Super Giants', shortName: 'LSG', color: '#00a0e3' },
-];
 const IPL_CODES = new Set(IPL_TEAMS.map((t) => t.shortName));
 
-const live = (t) => t.status !== 'rejected';
+const live = (t) => t.status !== 'rejected' && !t.claimOf; // a request for a ready-made team is not a team of its own
 /** An IPL team already in the auction: same short code and the IPL name. */
 export const iplCodeOf = (t) => (IPL_CODES.has(t.shortName) && IPL_TEAMS.find((x) => x.shortName === t.shortName).name.toLowerCase() === t.name.toLowerCase() ? t.shortName : null);
 
-/** The ticks to show when the step opens: every IPL team for an auction with no teams yet, else the ones it has. */
+/** The ticks to show when the step opens: the IPL teams the auction has. Nothing is ticked on its own: people pick their team when they join. */
 export const initialPick = (teams) => {
-  const mine = teams.filter(live);
-  return new Set(mine.length ? mine.map(iplCodeOf).filter(Boolean) : IPL_TEAMS.map((t) => t.shortName));
+  return new Set(teams.filter(live).map(iplCodeOf).filter(Boolean));
 };
 
 /** Adds the ticked IPL teams that are missing and removes the unticked ones. Raises max teams when needed. */
@@ -78,8 +65,9 @@ export default function TeamsStep({ auction, teams, pick, setPick, reload, readO
         </div>
         <div className="card-pad stack">
           <p className="help" style={{ margin: 0 }}>
-            All ten come ticked, with their logos and colours. Untick any you don't need.
-            {room ? ' In an in-room auction you sell to these teams from your screen.' : ' Teams without an owner are bid for by you. Owners can also join with the auction code.'}
+            {room
+              ? 'Tick the teams that are playing. You sell to them from your screen.'
+              : 'You can leave this empty. People who open your join link pick a free IPL team or create their own. Tick a team only to hold a place for it: someone can still pick it when they join, and you bid for it if nobody does.'}
           </p>
           <div className="ipl-pick">
             {IPL_TEAMS.map((t) => {

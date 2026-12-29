@@ -315,6 +315,9 @@
 .ipl-team:hover:not(:disabled) { border-color: rgba(255, 236, 220, .25); opacity: .8; }
 .ipl-team.is-on { opacity: 1; border-color: var(--accent, #c8102e); background: rgba(200, 16, 46, .08); }
 .ipl-team:disabled { cursor: default; }
+.join-pick { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.ipl-team.is-choice { opacity: 1; }
+.ipl-team.is-choice:disabled { opacity: .4; }
 .ipl-team-name { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 .ipl-team-name strong { font-size: 15px; }
 .ipl-team-name small { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

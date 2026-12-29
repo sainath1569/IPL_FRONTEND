@@ -1,6 +1,6 @@
 import { usePaymentsEnabled } from '../lib/appConfig.js';
 import { useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import {
   CalendarDays, Check, Copy, Download, Eye, Gavel, Link2, MapPin, Pencil, Phone, Plus, Radio, Send, ShieldCheck,
   Timer, Trash2, Trophy, Upload, User, Users, Wallet, X,
@@ -134,7 +134,7 @@ function TeamsTab({ a, teams, organiser, userId, onChanged }) {
         <div className="row-between wrap">
           <p className="help">{canEdit ? 'Approve requests, or add teams yourself for people bidding in the same room.' : 'Teams are fixed once the auction starts.'}</p>
           <div className="row wrap">
-            <Button onClick={() => downloadTeams(a.name, teams).catch(notify.error)} disabled={!teams.length}><Download />Download teams</Button>
+            <Button onClick={() => downloadTeams(a.name, teams.filter((t) => !t.claimOf)).catch(notify.error)} disabled={!teams.length}><Download />Download teams</Button>
             {canEdit && <Button onClick={() => setUploading(true)}><Upload />Upload teams</Button>}
             {canEdit && <Button variant="primary" onClick={() => setAdding(true)} disabled={approved.length >= a.maxTeams}><Plus />Add team</Button>}
           </div>
@@ -148,7 +148,7 @@ function TeamsTab({ a, teams, organiser, userId, onChanged }) {
             <div className="row wrap" style={{ gap: 6, justifyContent: 'flex-end' }}>
               {t.paymentProofFileId && <Button size="sm" onClick={() => setProof(t)}><Eye />Payment</Button>}
               <Button size="sm" variant="danger" loading={busyId === t.id} onClick={() => act(t, 'reject')} aria-label={`Reject ${t.name}`}><X />Reject</Button>
-              <Button size="sm" variant="success" loading={busyId === t.id} onClick={() => act(t, 'approve')} disabled={approved.length >= a.maxTeams} aria-label={`Approve ${t.name}`}><Check />Approve</Button>
+              <Button size="sm" variant="success" loading={busyId === t.id} onClick={() => act(t, 'approve')} disabled={!t.claimOf && approved.length >= a.maxTeams} aria-label={`Approve ${t.name}`}><Check />Approve</Button>
             </div>
           )))}
         </div>
@@ -319,7 +319,8 @@ export default function AuctionDetail() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [tab, setTab] = useState('overview');
-  const [joining, setJoining] = useState(false);
+  const [search, setSearch] = useSearchParams();
+  const [joining, setJoining] = useState(search.get('join') === '1'); // back from signing in: go straight to picking a team
   const [publishing, setPublishing] = useState(false);
   const auctionQ = useFetch((signal) => api.get(`/auctions/${id}`, { signal }), [id, user?.id]);
   const teamsQ = useFetch((signal) => api.get(`/auctions/${id}/teams`, { signal }), [id, user?.id]);
@@ -352,7 +353,9 @@ export default function AuctionDetail() {
     if (await copyText(text)) notify.success(`${label} copied`);
     else notify.error(`Could not copy. The link is ${text}`);
   };
-  const full = (a.counts?.teams ?? 0) >= a.maxTeams;
+  const full = (a.counts?.teams ?? 0) >= a.maxTeams && !teams.some((t) => t.open);
+  const canJoin = !!user && !organiser && !myTeam && a.status === 'upcoming' && !!teamsQ.data && !full;
+  const closeJoin = () => { setJoining(false); if (search.has('join')) setSearch({}, { replace: true }); };
 
   const publish = async () => {
     setPublishing(true);
@@ -390,8 +393,8 @@ export default function AuctionDetail() {
   } else if (a.status === 'upcoming') {
     if (myTeam?.status === 'approved') primary = <><span className="badge badge-green" style={{ height: 32, padding: '0 12px' }}><Check size={14} />You are in as {myTeam.name}</span><Link to={`/live/${a.id}`} className="btn btn-lg"><Radio />Live room</Link></>;
     else if (myTeam?.status === 'pending') primary = <span className="badge badge-wait" style={{ height: 32, padding: '0 12px' }}><span className="dot" />Request sent for {myTeam.name}. Waiting for the organiser.</span>;
-    else if (full) primary = <span className="badge" style={{ height: 32, padding: '0 12px' }}>All {a.maxTeams} team places are taken</span>;
-    else primary = <Button variant="primary" size="lg" onClick={() => (user ? setJoining(true) : navigate(`/signin?next=${encodeURIComponent(`/auctions/${a.id}`)}`))}><Users />Request to join</Button>;
+    else if (full) primary = <span className="badge" style={{ height: 32, padding: '0 12px' }}>Full: all {a.maxTeams} team places are taken</span>;
+    else primary = <Button variant="primary" size="lg" onClick={() => (user ? setJoining(true) : navigate(`/signin?next=${encodeURIComponent(`/auctions/${a.id}?join=1`)}`))}><Users />Request to join</Button>;
   }
 
   const tabs = [
@@ -443,8 +446,8 @@ export default function AuctionDetail() {
         {tab === 'settings' && organiser && <SettingsTab a={a} />}
       </div>
 
-      <TeamFormModal open={joining} mode="join" auction={a} takenColors={teams.filter((t) => t.status !== 'rejected').map((t) => (t.color || '').toLowerCase())}
-        onClose={() => setJoining(false)} onSaved={(t) => { setJoining(false); notify.success(`Request sent for ${t.name}`); reloadAll(); }} />
+      <TeamFormModal open={joining && canJoin} mode="join" auction={a} takenColors={teams.filter((t) => t.status !== 'rejected').map((t) => (t.color || '').toLowerCase())}
+        onClose={closeJoin} onSaved={(t) => { closeJoin(); notify.success(`Request sent for ${t.name}`); reloadAll(); }} />
     </>
   );
 }
